@@ -42,6 +42,9 @@ describe('the README\'s operator guide', () => {
       ...[...raw.matchAll(/:parameter(\/paddock\/[a-z0-9-]+)(?![a-z0-9/-])/g)].map((m) => m[1]!),
     ]);
     const { codeOnly } = loadWorkflow('.github/workflows/deploy.yml');
+    // The deploy hands governor's alarm-hook action the names of parameters
+    // the operator writes, and the hook's function reads them at run time.
+    for (const m of codeOnly.matchAll(/^\s*[\w-]+-parameter:\s*(\/paddock\/[a-z0-9/-]+)\s*$/gm)) parameters.add(m[1]!);
     const secrets = new Set([...codeOnly.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]!));
     assert.ok(parameters.size > 0 && secrets.size > 0);
     for (const value of [...parameters, ...secrets]) {
