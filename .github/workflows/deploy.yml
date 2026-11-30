@@ -18,6 +18,8 @@
 #
 #   AWS_DEPLOY_ROLE_ARN  secret: the role the job assumes through GitHub's
 #                        OIDC, the bootstrap stack's output
+#   GOVERNOR_HOOK_URL    optional secret: governor's hook URL. With it and
+#   GOVERNOR_HOOK_KEY    the key set, each alarm starts a governor session.
 #
 # The stacks live in us-east-1, the CI account's region, which no variable
 # moves (docs/constraints/region.md).
@@ -33,9 +35,12 @@
 # the main stack with both images, and probe the listener
 # (scripts/probe.mjs): the service runs the new image and a task of it
 # reports healthy, which it does only once GitHub has accepted the App key.
-# A red probe is a red deploy. A failed apply of either stack, or of the
+# A green probe then applies the alarm hook's stack through governor's
+# alarm-hook action, which needs two optional secrets. A red probe is a red
+# deploy. A failed apply of the bootstrap or the main stack, or of the
 # rollback, prints the stack's failed events since it started
-# (scripts/cfn-failed-events.mjs) to the log, then fails.
+# (scripts/cfn-failed-events.mjs) to the log, then fails. A failed apply
+# of the alarm hook's stack prints only what governor's action prints.
 #
 # Two layers roll back (docs/constraints/deploy.md). A new task that never
 # turns healthy trips the service's circuit breaker: ECS returns to the last
@@ -534,6 +539,37 @@ jobs:
         env:
           EXPECTED_IMAGE_URI: ${{ steps.image.outputs.image_uri }}
         run: node scripts/probe.mjs
+
+      # Governor's alarm-hook action applies a stack of its own, alarm-hook,
+      # that subscribes a function to the alerts topic, so each alarm also
+      # fires governor's hook and starts an operator session
+      # (.github/governor.json, hooks). The email stays subscribed. These
+      # steps run only after a green probe, so a red probe's rollback leaves
+      # the hook's stack as it is, and a failed apply of it rolls nothing
+      # back. With either secret unset the action applies nothing and passes.
+      # Both secrets go straight to the action, never through an env block:
+      # the runner prints a step's inputs, and Actions masks a secret's value.
+      - name: Read the alerts topic's ARN
+        id: topic
+        if: ${{ !inputs.probe_only }}
+        run: |
+          TOPIC_ARN=$(aws cloudformation describe-stack-resource --stack-name paddock --logical-resource-id AlertsTopic \
+            --query StackResourceDetail.PhysicalResourceId --output text)
+          echo "arn=${TOPIC_ARN}" >> "$GITHUB_OUTPUT"
+
+      - name: Continue a stalled rollback of the alarm hook's stack, if it is in one
+        if: ${{ !inputs.probe_only }}
+        run: node scripts/cfn-continue-stalled-rollback.mjs alarm-hook
+
+      - name: Apply the alarm hook's stack
+        id: alarm-hook
+        if: ${{ !inputs.probe_only }}
+        uses: t-d-d/gh-governor/.github/actions/alarm-hook@39c6f1a5ff3c67380bc6bc4e363be4b5fa3098d2 # v1.1.0
+        with:
+          topic-arn: ${{ steps.topic.outputs.arn }}
+          hook-url: ${{ secrets.GOVERNOR_HOOK_URL }}
+          hook-key: ${{ secrets.GOVERNOR_HOOK_KEY }}
+          label: paddock
 
       # Every step from here runs only after a red probe. `aws cloudformation
       # deploy` keeps every parameter it is not given, so the two images are
