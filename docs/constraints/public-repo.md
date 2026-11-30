@@ -62,6 +62,8 @@ these runners serve is the owner's business, not the repo's.
   not its URI (infra/paddock.cfn.yml).
 - The App key: `fitness: no stack creates the App key or a Secrets Manager secret (public-repo.md)`
   in test/bootstrap-stack.test.ts.
+- Governor's hook: the test `no workflow file names a secret for the hook's URL or key`
+  in test/deploy-workflow.test.ts.
 
 ## Do not
 
