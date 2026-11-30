@@ -233,7 +233,7 @@ To send a repo's jobs back to GitHub's runners, delete its runner-label variable
 
 #### Alarms
 
-Each alarm emails the alert address when it fires and again when it clears. Where the fork's owner has set `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY`, each alarm also starts a governor session, which reads this table and the account, and files an issue or raises a pull request. The email still arrives.
+Each alarm emails the alert address when it fires and again when it clears. Where the fork's owner has set `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY`, each alarm also starts a governor session, which reads this table and what it can of the account, and files an issue or raises a pull request. The email still arrives.
 
 | Alarm | What it means | What to do |
 |---|---|---|

@@ -37,9 +37,10 @@
 # reports healthy, which it does only once GitHub has accepted the App key.
 # A green probe then applies the alarm hook's stack through governor's
 # alarm-hook action, which needs two optional secrets. A red probe is a red
-# deploy. A failed apply of either stack, or of the
+# deploy. A failed apply of the bootstrap or the main stack, or of the
 # rollback, prints the stack's failed events since it started
-# (scripts/cfn-failed-events.mjs) to the log, then fails.
+# (scripts/cfn-failed-events.mjs) to the log, then fails. A failed apply
+# of the alarm hook's stack prints only what governor's action prints.
 #
 # Two layers roll back (docs/constraints/deploy.md). A new task that never
 # turns healthy trips the service's circuit breaker: ECS returns to the last
