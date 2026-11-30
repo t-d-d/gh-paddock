@@ -20,7 +20,7 @@ type Config = {
   workflows?: { ci?: string };
   prReview?: { merge?: boolean; humanOnly?: Array<{ glob: string; reason: string }>; dependabot?: string[] };
   heartbeat?: { issue?: number };
-  hooks?: Record<string, { keyVersion?: number; prompt?: string }>;
+  hooks?: { sessions?: Record<string, { keyVersion?: number; prompt?: string | { file?: string } }> };
   [section: string]: unknown;
 };
 
@@ -105,11 +105,13 @@ describe('governor\'s newer features', () => {
   // Each alarm in the CI account fires governor's hook through the
   // alarm-hook stack the deploy applies, and starts an operator session.
   test('an alarm starts the operator session, whose prompt file exists', () => {
-    const operator = config().hooks?.operator;
+    const operator = config().hooks?.sessions?.operator;
     assert.ok(operator, 'no operator hook');
+    assert.deepEqual(Object.keys(config().hooks ?? {}), ['sessions']);
     assert.equal(operator.keyVersion, 1);
-    assert.equal(operator.prompt, '.github/hooks/operator.md');
-    assert.ok(existsSync(resolve(REPO_ROOT, operator.prompt)), `${operator.prompt} is missing`);
+    // A plain string is the prompt's text; a file goes in { file }.
+    assert.deepEqual(operator.prompt, { file: '.github/hooks/operator.md' });
+    assert.ok(existsSync(resolve(REPO_ROOT, '.github/hooks/operator.md')), 'the prompt file is missing');
   });
 
   test('deploy messages, the heartbeat, waits and session rules are on', () => {

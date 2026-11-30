@@ -30,7 +30,7 @@
     "merge": true
   },
   "heartbeat": {"issue": 39},
-  "hooks": {"operator": {"keyVersion": 1, "prompt": ".github/hooks/operator.md"}},
+  "hooks": {"sessions": {"operator": {"keyVersion": 1, "prompt": {"file": ".github/hooks/operator.md"}}}},
   "waits": {},
   "signOff": {},
   "sessionRules": {}
