@@ -8,7 +8,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { REPO_ROOT } from './helpers/cfn.ts';
@@ -140,26 +140,24 @@ describe('fitness: the deploy applies the alarm hook\'s stack after the main sta
     assert.match(topic.run ?? '', /"arn=\$\{?TOPIC_ARN\}?" >> "\$GITHUB_OUTPUT"/);
   });
 
-  test('hands the action the topic, the label and the two secrets, and no fallback topic', () => {
+  // The hook's URL and key live in Parameter Store, which GitHub reaches only
+  // through the deploy role, whose trust pins main. A repository secret
+  // would be readable by a workflow on any branch.
+  test('hands the action the topic, the label and the two parameters\' names, and no hook value', () => {
     assert.deepEqual(hook.with, {
       'topic-arn': '${{ steps.topic.outputs.arn }}',
-      'hook-url': '${{ secrets.GOVERNOR_HOOK_URL }}',
-      'hook-key': '${{ secrets.GOVERNOR_HOOK_KEY }}',
+      'hook-url-parameter': '/paddock/governor/hook-url',
+      'hook-key-parameter': '/paddock/governor/hook-key',
       label: 'paddock',
     });
   });
 
-  // A step prints its env block, and the runner prints a step's inputs, so
-  // each secret goes straight from secrets to the action, which Actions masks.
-  test('no step\'s env block or run text holds the hook\'s URL or key', () => {
-    for (const job of Object.values(workflow.jobs ?? {}) as Array<{ env?: unknown; steps?: Array<{ env?: unknown; run?: string }> }>) {
-      for (const step of job.steps ?? []) {
-        const text = JSON.stringify(step.env ?? {}) + (step.run ?? '');
-        for (const secret of SECRETS) assert.ok(!text.includes(secret), `a step's env or run holds ${secret}`);
-      }
-      for (const secret of SECRETS) assert.ok(!JSON.stringify(job.env ?? {}).includes(secret), `a job's env holds ${secret}`);
+  test('no workflow file names a secret for the hook\'s URL or key', () => {
+    const dir = join(REPO_ROOT, '.github/workflows');
+    for (const name of readdirSync(dir)) {
+      const text = readFileSync(join(dir, name), 'utf8');
+      for (const secret of SECRETS) assert.ok(!text.includes(secret), `${name} names ${secret}`);
     }
-    for (const secret of SECRETS) assert.ok(!JSON.stringify(workflow.env ?? {}).includes(secret), `the workflow's env holds ${secret}`);
   });
 });
 

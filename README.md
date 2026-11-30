@@ -126,7 +126,21 @@ The role holds AdministratorAccess, because it creates the main stack's roles an
 
 The fork needs one secret and no repository variables. In the fork's settings, open Secrets and variables, then Actions, and add the repository secret `AWS_DEPLOY_ROLE_ARN` with the bootstrap stack's `DeployRoleArn` output, such as `arn:aws:iam::123456789012:role/paddock-github-deploy`. It is a secret because it carries the account id, which a public run log must not show.
 
-Two more secrets are optional. With `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY` set, each alarm also starts a [governor](https://github.com/t-d-d/gh-governor) session that reads the alarm, files an issue or raises a pull request, and changes nothing in AWS. The deploy then applies a third stack, `alarm-hook`, through governor's action. Both are secrets because the run log is public. Without them the deploy applies no hook stack and alarms only email.
+### Connect governor's hook, if you want it
+
+This step is optional. With two Parameter Store parameters written, each alarm also starts a [governor](https://github.com/t-d-d/gh-governor) session that reads the alarm, files an issue or raises a pull request, and changes nothing in AWS. The deploy then applies a third stack, `alarm-hook`, through governor's action. Without them the deploy applies no hook stack and alarms only email.
+
+- `/paddock/governor/hook-url`, a String: governor's hook URL.
+- `/paddock/governor/hook-key`, a SecureString: the hook's key.
+
+Governor's key script mints the key and writes both. From a gh-governor checkout, with one AWS identity that may read governor's hook secret and one that may write this account's parameters:
+
+```sh
+node scripts/hook-key.mjs --repo acme/gh-paddock --hook operator \
+  --parameter-store /paddock/governor --target-profile <this account's admin profile>
+```
+
+The deploy hands governor's action the two names, never the values, and the hook's function reads them at run time. They are not repository secrets because a workflow on any branch of the fork can read one, and whoever holds the key can start the fork's operator sessions. Parameter Store is reached from GitHub only through the deploy role, whose trust pins `main`.
 
 ### Deploy
 
@@ -233,7 +247,7 @@ To send a repo's jobs back to GitHub's runners, delete its runner-label variable
 
 #### Alarms
 
-Each alarm emails the alert address when it fires and again when it clears. Where the fork's owner has set `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY`, each alarm also starts a governor session, which reads this table and what it can of the account, and files an issue or raises a pull request. The email still arrives.
+Each alarm emails the alert address when it fires and again when it clears. Where the fork's owner has written `/paddock/governor/hook-url` and `/paddock/governor/hook-key`, each alarm also starts a governor session, which reads this table and what it can of the account, and files an issue or raises a pull request. The email still arrives.
 
 | Alarm | What it means | What to do |
 |---|---|---|

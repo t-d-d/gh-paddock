@@ -27,8 +27,10 @@ running stops them all, and nobody watches the deploy as it happens.
   to the main stack's `AlertsTopic`, so each alarm fires governor's hook as
   well as emailing. It is applied only after a green probe. A red probe's
   rollback leaves it as it is, and a failed apply of it rolls nothing back.
-  With either of the secrets `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY`
-  unset, the action applies nothing and passes.
+  The deploy hands the action the names of two parameters,
+  `/paddock/governor/hook-url` and `/paddock/governor/hook-key`, never their
+  values, and the hook's function reads them at run time. With either
+  parameter missing, the action applies nothing and passes.
 - The listener's image tag is a hash of exactly the files the listener's
   Dockerfile copies, and the Dockerfile. An unchanged listener reuses its
   image; the registry's tags are immutable.
@@ -94,4 +96,4 @@ running stops them all, and nobody watches the deploy as it happens.
   copied but not hashed ships under an old tag.
 
 Judgment: whether the probe proves enough of the listener's work grows with the listener; the tests pin only what it checks today. A healthy task has reached GitHub with the App key, but the probe sees nothing of a runner task, so a broken runner image passes it.
-History: Set with the repo's scaffold, November 2026, under PRD #1. Modelled on gh-governor's deploy. The old task stopping first, the runner's image and the two-image rollback came with #16, settled in PRD #1. #70 built the runner's image for x64 and arm64 and joined them under one index. #51 added a SOCI index for each architecture, so Fargate lazy loads the runner's image. #124 added the alarm hook's stack, third, after a green probe.
+History: Set with the repo's scaffold, November 2026, under PRD #1. Modelled on gh-governor's deploy. The old task stopping first, the runner's image and the two-image rollback came with #16, settled in PRD #1. #70 built the runner's image for x64 and arm64 and joined them under one index. #51 added a SOCI index for each architecture, so Fargate lazy loads the runner's image. #124 added the alarm hook's stack, third, after a green probe. #132 moved the hook's URL and key from repository secrets to Parameter Store.
