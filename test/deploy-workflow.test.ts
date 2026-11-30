@@ -71,9 +71,10 @@ describe('fitness: the deploy applies the bootstrap stack, then the main stack, 
 
   test('clears a stalled rollback before each apply', () => {
     const guards = steps.filter((s) => /cfn-continue-stalled-rollback\.mjs/.test(s.run ?? ''));
-    assert.deepEqual(guards.map((s) => s.run?.trim().split(' ').pop()), ['paddock-bootstrap', 'paddock']);
+    assert.deepEqual(guards.map((s) => s.run?.trim().split(' ').pop()), ['paddock-bootstrap', 'paddock', 'alarm-hook']);
     assert.ok(steps.indexOf(guards[0]!) < indexOf('bootstrap'));
     assert.ok(steps.indexOf(guards[1]!) < indexOf('apply'));
+    assert.ok(steps.indexOf(guards[2]!) < indexOf('alarm-hook'));
   });
 
   test('reads the image the stack runs before applying, applies the image it built, and probes for that image', () => {
@@ -102,10 +103,63 @@ describe('fitness: the deploy applies the bootstrap stack, then the main stack, 
 
   test('a probe-only run applies nothing', () => {
     const guards = steps.filter((s) => /cfn-continue-stalled-rollback\.mjs/.test(s.run ?? ''));
-    for (const step of [...['bootstrap', 'plan', 'image', 'runner', 'network', 'ecs-role', 'previous', 'apply'].map((id) => stepById(steps, id)), ...guards]) {
+    for (const step of [...['bootstrap', 'plan', 'image', 'runner', 'network', 'ecs-role', 'previous', 'apply', 'topic', 'alarm-hook'].map((id) => stepById(steps, id)), ...guards]) {
       assert.equal(step.if, '${{ !inputs.probe_only }}', `${step.id ?? step.name} runs on a probe-only run`);
     }
     assert.equal(stepById(steps, 'probe').if, undefined);
+  });
+});
+
+// Governor's alarm-hook action applies a stack of its own, alarm-hook, that
+// subscribes a function to the alerts topic, so each alarm also starts a
+// governor session. It comes third, after a green probe of the main stack.
+describe('fitness: the deploy applies the alarm hook\'s stack after the main stack, and a rollback leaves it as it is (deploy.md)', () => {
+  const hook = stepById(steps, 'alarm-hook');
+  const topic = stepById(steps, 'topic');
+  const SECRETS = ['GOVERNOR_HOOK_URL', 'GOVERNOR_HOOK_KEY'];
+
+  test('calls governor\'s action, pinned to a full commit with its tag beside it', () => {
+    assert.match(hook.uses ?? '', /^t-d-d\/gh-governor\/\.github\/actions\/alarm-hook@[0-9a-f]{40}$/);
+    const line = loadWorkflow('.github/workflows/deploy.yml').raw.split('\n').find((l) => l.includes('/actions/alarm-hook@'));
+    assert.match(line ?? '', /@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+  });
+
+  test('runs after the main stack\'s apply and a green probe, so a red probe\'s rollback leaves it as it is', () => {
+    assert.ok(indexOf('apply') < indexOf('probe'));
+    assert.ok(indexOf('probe') < indexOf('topic'));
+    assert.ok(indexOf('topic') < indexOf('alarm-hook'));
+    // No status function in either condition, so both run only while every
+    // step before them has passed.
+    for (const step of [topic, hook]) assert.doesNotMatch(step.if ?? '', /always\(\)|failure\(\)|cancelled\(\)/);
+    assert.ok(indexOf('alarm-hook') < indexOf('rollback'));
+    assert.doesNotMatch(stepById(steps, 'rollback').run ?? '', /alarm-hook/);
+  });
+
+  test('reads the alerts topic from the main stack, as the paging step does', () => {
+    assert.match(topic.run ?? '', /--stack-name paddock --logical-resource-id AlertsTopic/);
+    assert.match(topic.run ?? '', /"arn=\$\{?TOPIC_ARN\}?" >> "\$GITHUB_OUTPUT"/);
+  });
+
+  test('hands the action the topic, the label and the two secrets, and no fallback topic', () => {
+    assert.deepEqual(hook.with, {
+      'topic-arn': '${{ steps.topic.outputs.arn }}',
+      'hook-url': '${{ secrets.GOVERNOR_HOOK_URL }}',
+      'hook-key': '${{ secrets.GOVERNOR_HOOK_KEY }}',
+      label: 'paddock',
+    });
+  });
+
+  // A step prints its env block, and the runner prints a step's inputs, so
+  // each secret goes straight from secrets to the action, which Actions masks.
+  test('no step\'s env block or run text holds the hook\'s URL or key', () => {
+    for (const job of Object.values(workflow.jobs ?? {}) as Array<{ env?: unknown; steps?: Array<{ env?: unknown; run?: string }> }>) {
+      for (const step of job.steps ?? []) {
+        const text = JSON.stringify(step.env ?? {}) + (step.run ?? '');
+        for (const secret of SECRETS) assert.ok(!text.includes(secret), `a step's env or run holds ${secret}`);
+      }
+      for (const secret of SECRETS) assert.ok(!JSON.stringify(job.env ?? {}).includes(secret), `a job's env holds ${secret}`);
+    }
+    for (const secret of SECRETS) assert.ok(!JSON.stringify(workflow.env ?? {}).includes(secret), `the workflow's env holds ${secret}`);
   });
 });
 

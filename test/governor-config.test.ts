@@ -20,6 +20,7 @@ type Config = {
   workflows?: { ci?: string };
   prReview?: { merge?: boolean; humanOnly?: Array<{ glob: string; reason: string }>; dependabot?: string[] };
   heartbeat?: { issue?: number };
+  hooks?: Record<string, { keyVersion?: number; prompt?: string }>;
   [section: string]: unknown;
 };
 
@@ -101,6 +102,16 @@ describe('governor\'s checks run in this repo, at one commit of governor', () =>
 });
 
 describe('governor\'s newer features', () => {
+  // Each alarm in the CI account fires governor's hook through the
+  // alarm-hook stack the deploy applies, and starts an operator session.
+  test('an alarm starts the operator session, whose prompt file exists', () => {
+    const operator = config().hooks?.operator;
+    assert.ok(operator, 'no operator hook');
+    assert.equal(operator.keyVersion, 1);
+    assert.equal(operator.prompt, '.github/hooks/operator.md');
+    assert.ok(existsSync(resolve(REPO_ROOT, operator.prompt)), `${operator.prompt} is missing`);
+  });
+
   test('deploy messages, the heartbeat, waits and session rules are on', () => {
     for (const section of ['deployMessages', 'heartbeat', 'waits', 'sessionRules']) {
       const value = config()[section] as { enabled?: boolean } | undefined;

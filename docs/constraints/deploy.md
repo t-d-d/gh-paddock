@@ -17,10 +17,18 @@ running stops them all, and nobody watches the deploy as it happens.
   when another queues; a newer push carries the older commit, so that
   loses nothing. A probe-only run queues in its own group, so it never
   takes a push's place.
-- The deploy applies `paddock-bootstrap` before `paddock`, and runs
-  scripts/cfn-continue-stalled-rollback.mjs before each. Before the main
-  stack it makes sure ECS's service-linked role exists: a cluster with
-  capacity providers can fail its first create while ECS makes the role.
+- The deploy applies `paddock-bootstrap`, then `paddock`, then
+  `alarm-hook`, and runs scripts/cfn-continue-stalled-rollback.mjs before
+  each. Before the main stack it makes sure ECS's service-linked role
+  exists: a cluster with capacity providers can fail its first create while
+  ECS makes the role.
+- `alarm-hook` is governor's stack, applied by governor's `alarm-hook`
+  action, pinned by commit with its tag beside it. It subscribes a function
+  to the main stack's `AlertsTopic`, so each alarm fires governor's hook as
+  well as emailing. It is applied only after a green probe. A red probe's
+  rollback leaves it as it is, and a failed apply of it rolls nothing back.
+  With either of the secrets `GOVERNOR_HOOK_URL` and `GOVERNOR_HOOK_KEY`
+  unset, the action applies nothing and passes.
 - The listener's image tag is a hash of exactly the files the listener's
   Dockerfile copies, and the Dockerfile. An unchanged listener reuses its
   image; the registry's tags are immutable.
@@ -63,8 +71,9 @@ running stops them all, and nobody watches the deploy as it happens.
 ## Examples
 
 - The `fitness: … (deploy.md)` suites in test/deploy-workflow.test.ts hold
-  the order, the rollback's conditions, both images' tags, and the runner's
-  index of both architectures.
+  the order, the rollback's conditions, both images' tags, the runner's
+  index of both architectures, and the alarm hook's place after a green
+  probe.
 - test/stack.test.ts holds the circuit breaker, the old task stopping first
   and the health check, and test/probe.test.ts the probe's judgment and
   exit code.
@@ -85,4 +94,4 @@ running stops them all, and nobody watches the deploy as it happens.
   copied but not hashed ships under an old tag.
 
 Judgment: whether the probe proves enough of the listener's work grows with the listener; the tests pin only what it checks today. A healthy task has reached GitHub with the App key, but the probe sees nothing of a runner task, so a broken runner image passes it.
-History: Set with the repo's scaffold, November 2026, under PRD #1. Modelled on gh-governor's deploy. The old task stopping first, the runner's image and the two-image rollback came with #16, settled in PRD #1. #70 built the runner's image for x64 and arm64 and joined them under one index. #51 added a SOCI index for each architecture, so Fargate lazy loads the runner's image.
+History: Set with the repo's scaffold, November 2026, under PRD #1. Modelled on gh-governor's deploy. The old task stopping first, the runner's image and the two-image rollback came with #16, settled in PRD #1. #70 built the runner's image for x64 and arm64 and joined them under one index. #51 added a SOCI index for each architecture, so Fargate lazy loads the runner's image. #124 added the alarm hook's stack, third, after a green probe.
