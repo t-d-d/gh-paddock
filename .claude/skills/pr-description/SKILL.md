@@ -7,7 +7,7 @@ description: "Write or rewrite a pull request title and body that a reviewer can
 
 ## Who reads it
 
-Governor's PR review, which merges on a pass; the owner, who merges what
+Governor's PR review, which merges a simplification that passes; the owner, who merges what
 the review leaves to a person; and anyone reading this public repo
 afterwards. None of them reads the diff first. The review reads only this
 body, the tickets it closes and the list of changed files, and holds them
@@ -40,7 +40,9 @@ diff.
 
 **Outcome.** Two or three sentences. What is true after merge that was not
 before, for a user, an agent or a developer. State the effect, not the
-diagnosis.
+diagnosis. Say whether behaviour changes: the review merges only a change
+whose description shows it simplifies the code and changes none, and sends
+back a description that does not say.
 
 **Adds / removes.** One line per thing the system gains or loses: a
 module, a route, a tool field, a dependency, a permission, a stored item,

@@ -43,12 +43,13 @@ describe('governor\'s config', () => {
     assert.ok(globs.includes(CONFIG), globs.join(', '));
   });
 
-  // Governor's review concludes success, failure or neutral, and maps a
-  // prompt in the older pass or fail words onto them. The prompt says which
-  // fits itself, so the review here does not rest on that mapping.
-  test('the review\'s prompt says which of governor\'s three conclusions fits', () => {
+  // Governor's review concludes success, failure or neutral, and merges a
+  // success. The prompt says which fits: only a change that simplifies the
+  // code and changes no behaviour merges with nobody looking.
+  test('the review\'s prompt keeps success for a simplification that changes no behaviour', () => {
     const prompt = config().prReview?.prompt ?? '';
-    for (const conclusion of ['success', 'failure', 'neutral']) {
+    assert.match(prompt, /Conclude `success` only where [^\n]*simplifies the code and changes no behaviour/);
+    for (const conclusion of ['failure', 'neutral']) {
       assert.ok(prompt.includes(`Conclude \`${conclusion}\` where`), `the prompt does not say when to conclude ${conclusion}`);
     }
     assert.doesNotMatch(prompt, /Answer pass/);
