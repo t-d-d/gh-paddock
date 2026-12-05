@@ -18,7 +18,7 @@ const CONFIG = '.github/governor.json';
 type Config = {
   $schema?: string;
   workflows?: { ci?: string };
-  prReview?: { merge?: boolean; humanOnly?: Array<{ glob: string; reason: string }>; dependabot?: string[] };
+  prReview?: { prompt?: string; merge?: boolean; humanOnly?: Array<{ glob: string; reason: string }>; dependabot?: string[] };
   heartbeat?: { issue?: number };
   hooks?: { sessions?: Record<string, { keyVersion?: number; prompt?: string | { file?: string } }> };
   [section: string]: unknown;
@@ -41,6 +41,18 @@ describe('governor\'s config', () => {
   test('a change to the config file itself waits for a person', () => {
     const globs = (config().prReview?.humanOnly ?? []).map((entry) => entry.glob);
     assert.ok(globs.includes(CONFIG), globs.join(', '));
+  });
+
+  // Governor's review concludes success, failure or neutral, and merges a
+  // success. The prompt says which fits: only a change that simplifies the
+  // code and changes no behaviour merges with nobody looking.
+  test('the review\'s prompt keeps success for a simplification that changes no behaviour', () => {
+    const prompt = config().prReview?.prompt ?? '';
+    assert.match(prompt, /Conclude `success` only where [^\n]*simplifies the code and changes no behaviour/);
+    for (const conclusion of ['failure', 'neutral']) {
+      assert.ok(prompt.includes(`Conclude \`${conclusion}\` where`), `the prompt does not say when to conclude ${conclusion}`);
+    }
+    assert.doesNotMatch(prompt, /Answer pass/);
   });
 
   // Dependabot keeps each image's base current, and the runner's must stay

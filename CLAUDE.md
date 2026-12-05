@@ -35,7 +35,7 @@ gh-paddock runs self-hosted GitHub Actions runners for private repos on AWS Farg
 - Run the `pre-push` skill before every push. It ends by raising the pull request.
 - The pull request body follows the `pr-description` skill.
 - Nothing deploys except a green merge to main. Never deploy by hand.
-- Governor's PR review merges a pull request that passes the checklist in `.github/governor.json`. One that changes a path on that file's human-only list waits for the owner. Do not merge your own pull request.
+- Governor's PR review holds a pull request to the checklist in `.github/governor.json`. It merges one that passes and whose description shows it simplifies the code and changes no behaviour. The owner merges any other that passes, and any that changes a path on that file's human-only list. Do not merge your own pull request.
 
 ## Issues
 
