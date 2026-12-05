@@ -44,11 +44,22 @@ describe('governor\'s config', () => {
   });
 
   // Governor's review concludes success, failure or neutral, and merges a
-  // success. The prompt says which fits: only a change that simplifies the
-  // code and changes no behaviour merges with nobody looking.
-  test('the review\'s prompt keeps success for a simplification that changes no behaviour', () => {
+  // success. The prompt says which fits: only two kinds of change merge with
+  // nobody looking, one that simplifies the code and changes no behaviour,
+  // and one that corrects a behaviour nobody chose.
+  test('the review\'s prompt keeps success for a simplification, or a correction that meets five conditions', () => {
     const prompt = config().prReview?.prompt ?? '';
-    assert.match(prompt, /Conclude `success` only where [^\n]*simplifies the code and changes no behaviour/);
+    assert.match(prompt, /Conclude `success` only where the PR meets every test and is one of these two/);
+    assert.match(prompt, /^- A simplification\. The description shows it simplifies the code and changes no behaviour/m);
+    assert.match(prompt, /^- A correction\. All of these hold:$/m);
+    for (const condition of [
+      'The old behaviour was not a decision.',
+      'The new behaviour gives nothing up.',
+      'Nothing outside this repo is named as reading the old behaviour.',
+      'It changes nothing else: no new option, setting or feature.',
+      'The Verification table names a test that failed on the old behaviour and passes now.',
+    ]) assert.ok(prompt.includes(`\n  - ${condition}`), `the prompt does not hold a correction to: ${condition}`);
+    assert.match(prompt, /Conclude `neutral` where the PR meets every test and is neither/);
     for (const conclusion of ['failure', 'neutral']) {
       assert.ok(prompt.includes(`Conclude \`${conclusion}\` where`), `the prompt does not say when to conclude ${conclusion}`);
     }
