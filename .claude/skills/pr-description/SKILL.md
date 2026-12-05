@@ -7,7 +7,7 @@ description: "Write or rewrite a pull request title and body that a reviewer can
 
 ## Who reads it
 
-Governor's PR review, which merges a simplification that passes; the owner, who merges what
+Governor's PR review, which merges a simplification or a correction that passes; the owner, who merges what
 the review leaves to a person; and anyone reading this public repo
 afterwards. None of them reads the diff first. The review reads only this
 body, the tickets it closes and the list of changed files, and holds them
@@ -40,9 +40,11 @@ diff.
 
 **Outcome.** Two or three sentences. What is true after merge that was not
 before, for a user, an agent or a developer. State the effect, not the
-diagnosis. Say whether behaviour changes: the review merges only a change
-whose description shows it simplifies the code and changes none, and sends
-back a description that does not say.
+diagnosis. Say whether behaviour changes, and where the change corrects a
+behaviour, name the old behaviour and the new one. The review merges only
+a change whose description shows it simplifies the code and changes no
+behaviour, or one that corrects a behaviour nobody chose and gives nothing
+up, and sends back a description that does not say.
 
 **Adds / removes.** One line per thing the system gains or loses: a
 module, a route, a tool field, a dependency, a permission, a stored item,
@@ -74,6 +76,10 @@ chose to test.
 - an issue number: nothing answers it yet, and that issue owns it. The
   number appears again under *Left for later*.
 
+Where the change corrects a behaviour, the row for it names the test and
+says that it failed on the old behaviour. The review sees no diff, and
+reads that to tell a correction from a new feature.
+
 A dash is not a value. Below the table, say what was not checked and why,
 one line each.
 
@@ -82,7 +88,9 @@ waits. "None" when there is nothing.
 
 ## Not in the body
 
-- The story of the work. No "failing test first" or "the review found".
+- The story of the work. No "failing test first" or "the review found". A
+  Verification row saying its test failed on the old behaviour is a fact
+  about the change, not the story.
 - Test counts, line numbers, commit hashes. A number goes in only when it
   changes what the reader decides.
 - A file list. The diff has it.
