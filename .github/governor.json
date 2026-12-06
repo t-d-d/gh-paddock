@@ -1,6 +1,6 @@
 {
-  "$schema": "https://raw.githubusercontent.com/t-d-d/gh-governor/c6cf0d8fa15b77e3ef86802c805fe82c7d698d8d/schema/governor.schema.json",
-  "environment": "infra",
+  "$schema": "https://raw.githubusercontent.com/t-d-d/gh-governor/1797eadd238113aca030f576a0d80d082dd2c715/schema/governor.schema.json",
+  "runsOn": {"environment": "infra"},
   "workflows": {"ci": ".github/workflows/gate.yml"},
   "pickup": {"ready": ["mode: afk"], "claim": "claimed", "claimRemoves": [], "exclude": ["type: prd", "mode: human"]},
   "summons": {},
