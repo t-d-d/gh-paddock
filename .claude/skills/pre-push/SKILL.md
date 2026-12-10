@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pre-push
-      url: "https://github.com/t-d-d/skills/blob/29741b148d7326241aaec661e247e3776241cc0a/skills/pre-push/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/7915f0f7aed7bb2793da9f4f21951d6535118e10/skills/pre-push/SKILL.md"
 ---
 
 # Pre-push
