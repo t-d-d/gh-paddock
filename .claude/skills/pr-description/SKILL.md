@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pr-description
-      url: "https://github.com/t-d-d/skills/blob/7915f0f7aed7bb2793da9f4f21951d6535118e10/skills/pr-description/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/cdca755057fbeb98cf0745ef39cb0d5597aae1f5/skills/pr-description/SKILL.md"
 ---
 
 # Pull request description
