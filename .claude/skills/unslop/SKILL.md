@@ -1,6 +1,13 @@
 ---
 name: unslop
 description: "Cut AI tells from any writing. Apply to every piece of prose a reviewer or another agent will read - PR descriptions, issue bodies, docs, commit messages, chat replies - not just when the user asks."
+metadata:
+  # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
+  credits:
+    - skill: unslop
+      url: "https://github.com/t-d-d/skills/blob/4c8c11fb7d6d9ae8c28ee45fe921d99ceff79ed7/skills/unslop/SKILL.md"
+    - skill: unslop
+      url: "https://github.com/cursor/plugins/blob/70b2dc8b4b85c8d5648624ca40d692c421fff32f/pstack/skills/unslop/SKILL.md"
 ---
 
 # Unslop
@@ -15,8 +22,8 @@ Edit text to remove AI patterns and say the fact in the fewest words.
 
 Nothing written here is trying to pass as human. It is read by a reviewer or
 by another agent, and both want the fact in the fewest words. That is why
-the "Adding soul" section earlier upstream versions carried is not here (see
-`UPSTREAM.md`); rule 32 below names the failure it was producing.
+the "Adding soul" section earlier upstream versions carried is not here;
+rule 32 below names the failure it was producing.
 
 If mannered prose keeps creeping back in a long session, write in
 ASD-STE100 Simplified Technical English (a fixed approved vocabulary, one

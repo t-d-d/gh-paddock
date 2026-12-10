@@ -1,60 +1,89 @@
 ---
 name: pr-description
-description: "Write or rewrite a pull request title and body that a reviewer can read in one screen. Use when raising or updating a pull request (pre-push step 5 points here), or when asked to tidy a description."
+description: "Write or rewrite a pull request title and body that a reviewer can read in one screen. Use when raising or updating a pull request, or when asked to tidy a description."
+metadata:
+  # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
+  credits:
+    - skill: pr-description
+      url: "https://github.com/t-d-d/skills/blob/4c8c11fb7d6d9ae8c28ee45fe921d99ceff79ed7/skills/pr-description/SKILL.md"
 ---
 
 # Pull request description
 
+§ Running it here names, for this repo, what the sections below describe
+by purpose: its template, its readers, its records and its checks.
+
 ## Who reads it
 
-Governor's PR review, which merges a simplification or a correction that passes; the owner, who merges what
-the review leaves to a person; and anyone reading this public repo
-afterwards. None of them reads the diff first. The review reads only this
-body, the tickets it closes and the list of changed files, and holds them
-to the checklist in `.github/governor.json`. They want to know whether the
-change is going the right way: is it more complicated than it needs to be,
-and has it drifted from what the issue, the PRD or a decision record said.
-Nothing already decided there is argued again here.
+The person who merges, and anyone reading the repo's history afterwards.
+Neither reads the diff first. They want to know whether the change is
+going the right way: is it more complicated than it needs to be, and has
+it drifted from what the issue or a design record said. Nothing already
+decided there is argued again here.
 
-The body is also the record the next session reads to learn what the
-system now is.
+The body is also the record the next person or agent reads to learn what
+the system now is.
 
 ## Inputs
 
-Fill it from the diff, the issue and the constraint files the change
-touched. Do not fill it from memory of the session. Read the diff once
-more before writing, and read the issue again from GitHub: an issue edited
-after you picked it up changes what the pull request must meet.
+Fill it from the diff, the issue, and any design records or rules the
+change touched. Do not fill it from memory of the session. Read the diff
+once more before writing, and fetch the issue again: an issue edited after
+you picked it up changes what the pull request must meet.
+
+For the step line, read what the issue is part of: the parent its body
+names, its blockers, and the issues it blocks
+(`gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking`).
 
 ## Title
 
-Imperative and specific. It says what changes, and for whom. "Refuse an
-ask whose link is not https", not "Fix link validation".
+Imperative and specific. It says what changes, and for whom. "Refuse a
+link that is not https", not "Fix link validation".
 
 ## Body
 
-Use `.github/pull_request_template.md`. Fill every section, strip the
-comments, and add no sections. Aim for about 200 words before *Left for
-later*. Every sentence must make sense to someone who has not opened the
-diff.
+If the repo has a pull request template, use it: fill every section, strip
+the comments, and add no sections. Otherwise use the sections below, in
+this order. Aim for about 200 words before *Left for later*. Every
+sentence must make sense to someone who has not opened the diff.
 
-**Outcome.** Two or three sentences. What is true after merge that was not
-before, for a user, an agent or a developer. State the effect, not the
-diagnosis. Say whether behaviour changes, and where the change corrects a
-behaviour, name the old behaviour and the new one. The review merges only
-a change whose description shows it simplifies the code and changes no
-behaviour, or one that corrects a behaviour nobody chose and gives nothing
-up, and sends back a description that does not say.
+**Outcome.** One sentence, two at most. Most readers skim, and this is
+the sentence they keep, so it carries both halves: what is true after merge
+that was not before, and what that buys. Keep the first sentence near 25
+words, and a second one shorter. State the effect, not the diagnosis, and
+leave how it works to *Adds / removes*. Where the change corrects a
+behaviour, name the old behaviour and the new one.
+
+What it buys is who gains, and what they no longer do, wait for or get
+wrong. "Cleaner" and "more consistent" name no gain. A fixed fault is its
+own gain, so do not say it twice. A change to tests, structure or tooling
+needs the gain most: its effect alone reads as churn.
+
+**Steps.** Where the issue is one step of longer work, add a paragraph of
+its own below that, two short sentences at most. It is a step when it has a
+parent issue or a native blocked-by link, when an open issue is blocked by
+it, or when it finishes what an earlier issue left for later. It names:
+
+- which step this is, and the issue the work started from;
+- the next step, and what is true once the last one merges;
+- anything this step alone leaves worse until then.
+
+An issue that stands alone gets none.
 
 **Adds / removes.** One line per thing the system gains or loses: a
-module, a route, a tool field, a dependency, a permission, a stored item,
-a test tier. Removals count. Then one net line: simpler or more complex,
-and what the complexity buys. Never "nothing" when a new mechanism exists.
+module, a route, a flag, a dependency, a permission, a stored item, a test
+tier. Removals count. Then one net line: simpler or more complex, and what
+the complexity buys. Never "nothing" when a new mechanism exists.
 
 **Drift.** Only where the pull request departs from the issue's acceptance
-criteria, the PRD, a decision record, or the obvious approach, and why. A
-criterion met differently from its wording goes here, first. "Matches #N
-as written" when there is none.
+criteria, a design record, or the obvious approach, and why. A criterion
+met differently from its wording goes here, first. "Matches #N as written"
+when there is none.
+
+Found work done in this pull request goes here too: one line each,
+saying what was done and why the pull request would be wrong or
+incomplete without it. Found work that does not meet that test is an
+issue of its own, not a line here.
 
 **Closing keywords.** Only the `Closes #N` line at the top puts a closing
 word next to an issue number. GitHub matches close, fix or resolve plus
@@ -68,17 +97,16 @@ chose to test.
 
 `Green at` is one of:
 
-- `merge`: a gate test answers it.
-- `deploy`: the deploy's probe of the listener (scripts/probe.mjs)
-  answers it.
-- `by hand`: only the owner can check it, such as a session a real ticket
-  starts, or an alarm email arriving. Say exactly what to do.
+- `merge`: a test that runs on the pull request answers it.
+- `deploy`: a check that runs after a deploy answers it, where the repo
+  has one.
+- `by hand`: only a person can check it. Say exactly what to do.
 - an issue number: nothing answers it yet, and that issue owns it. The
   number appears again under *Left for later*.
 
 Where the change corrects a behaviour, the row for it names the test and
-says that it failed on the old behaviour. The review sees no diff, and
-reads that to tell a correction from a new feature.
+says that it failed on the old behaviour. A reader who has not opened the
+diff reads that to tell a correction from a new feature.
 
 A dash is not a value. Below the table, say what was not checked and why,
 one line each.
@@ -95,7 +123,7 @@ waits. "None" when there is nothing.
   changes what the reader decides.
 - A file list. The diff has it.
 - A defence of a choice nobody would question.
-- A restatement of the PRD or a decision record. Link it, or say where
+- A restatement of the issue or a design record. Link it, or say where
   this departs from it.
 
 Run the `unslop` skill over the result.
@@ -104,9 +132,12 @@ Run the `unslop` skill over the result.
 
 1. Could a reader who has not opened the diff say in one sentence what
    this adds to the system and what it costs?
-2. Is the first sentence of *Drift* the thing most likely to make the
-   review or the owner stop the merge?
-3. Does every acceptance criterion appear in the table, and does every
+2. Does the first sentence of *Outcome*, read alone, say what changed and
+   why it is worth merging? Where this is a step, does the next line say
+   what follows it?
+3. Is the first sentence of *Drift* the thing most likely to make the
+   person merging stop?
+4. Does every acceptance criterion appear in the table, and does every
    row that is not green at merge say who checks it or which issue owns it?
 
 ## Example
@@ -116,13 +147,12 @@ An illustration of the shape, not a real pull request.
 > Closes #12
 >
 > ## Outcome
-> A served repo can name its own sign-off ask. A `signOff` key in its
-> `prompts` replaces the sentence governor writes under each message.
-> Until now every repo got the default.
+> `report --json` prints its rows as one JSON array, so a script no longer
+> parses the table.
 >
 > ## Adds / removes
-> - Adds the `signOff` prompt key to the config file's schema.
-> - Net: one more prompt key. No new switch, table record or grant.
+> - Adds the `--json` flag to `report`.
+> - Net: one flag and one output path. No new dependency.
 >
 > ## Drift
 > Matches #12 as written.
@@ -130,10 +160,40 @@ An illustration of the shape, not a real pull request.
 > ## Verification
 > | Acceptance criterion | Answered by | Green at |
 > |---|---|---|
-> | A file's `signOff` replaces the default ask | `test/dispatch-deliveries.test.ts` | merge |
-> | A file without it gets the default | `test/dispatch-deliveries.test.ts` | merge |
-> | An unknown prompt key fails the schema | `test/dispatch-repos.test.ts` | merge |
-> | A session in a served repo hears the repo's ask | The owner comments on a served repo's PR and reads the message its session gets | by hand |
+> | `--json` prints the rows as a JSON array | `test/report.test.ts` | merge |
+> | Without the flag the table is unchanged | `test/report.test.ts` | merge |
+> | The README shows the flag | Run the README's example on a real report | by hand |
 >
 > ## Left for later
 > None.
+
+A step's *Outcome*, from a pull request that changes only tests:
+
+> ## Outcome
+> The report tests build their rows with the report's own builder, so a
+> new column no longer needs a helper kept in step.
+>
+> This is step 2 of 3 from #40. After #42, a row with a missing column
+> fails the types in every report test, and until then one passes
+> unnoticed in four files.
+
+## Running it here
+
+- **Template:** `.github/pull_request_template.md`.
+- **Readers:** governor's review merges a pull request that passes its
+  checklist and is a simplification that changes no behaviour, or a
+  correction of a behaviour nobody chose that gives nothing up. The owner
+  merges what it leaves. The review reads only the body, the tickets it
+  closes and the list of changed files, and holds them to the checklist in
+  `.github/governor.json`. So the Outcome says whether behaviour changes:
+  the review sends back a description that does not say. Anyone can read
+  this public repo afterwards. `pre-push` step 5 sends a session here.
+- **Records:** the design records are PRDs, which are issues labelled
+  `type: prd`, and decisions, which live in issues. The written rules are
+  the constraint files in `docs/constraints/`.
+- **Green at:** `merge` is a test `npm run gate` runs. `deploy` is the
+  deploy's probe of the listener (`scripts/probe.mjs`). `by hand` is the
+  owner's, such as a session a real ticket starts, or an alarm email
+  arriving.
+- **More:** found work is an issue of its own here, never part of the
+  branch (`CLAUDE.md`, Scope), so *Drift* lists none.
