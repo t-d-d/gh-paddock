@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pr-description
-      url: "https://github.com/t-d-d/skills/blob/4c8c11fb7d6d9ae8c28ee45fe921d99ceff79ed7/skills/pr-description/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/7cdc69f7cbe1ec40f6d8882d31c63bf17e30a929/skills/pr-description/SKILL.md"
 ---
 
 # Pull request description
@@ -72,8 +72,10 @@ An issue that stands alone gets none.
 
 **Adds / removes.** One line per thing the system gains or loses: a
 module, a route, a flag, a dependency, a permission, a stored item, a test
-tier. Removals count. Then one net line: simpler or more complex, and what
-the complexity buys. Never "nothing" when a new mechanism exists.
+tier. Removals count. Every file the diff changes falls under one of
+these lines, so a changed doc, test or shared module is named too. Then
+one net line: simpler or more complex, and what the complexity buys. Never
+"nothing" when a new mechanism exists.
 
 **Drift.** Only where the pull request departs from the issue's acceptance
 criteria, a design record, or the obvious approach, and why. A criterion
@@ -85,15 +87,26 @@ saying what was done and why the pull request would be wrong or
 incomplete without it. Found work that does not meet that test is an
 issue of its own, not a line here.
 
-**Closing keywords.** Only the `Closes #N` line at the top puts a closing
-word next to an issue number. GitHub matches close, fix or resolve plus
-`#N` anywhere in the body and reads no negation, so "does not fix #N"
-closes it. Write "#N is not addressed here".
+**Closing keywords.** Only the `Closes #N` lines at the top put a closing
+word next to an issue number, and they hold nothing else. GitHub matches
+close, fix or resolve plus `#N` anywhere in the body and reads no
+negation, so "does not fix #N" closes it. Write "#N is not addressed
+here".
 
 **Verification.** A table with one row per acceptance criterion of each
 issue this closes. Every criterion gets a row, including ones nothing
 answers yet. The rows come from the issue, never from what the session
 chose to test.
+
+Where an issue is delivered over several pull requests, only the closing
+one carries the table, and its cells may name tests that landed earlier.
+The table describes the issue's state, not this pull request's part. A
+pull request that closes no issue has no table, and says so.
+
+A check the pull request adds for its own reasons, such as a log sweep or
+a metric to watch, goes in a second table, headed "Beyond the issue". Each
+row names the issue that will run it, because a row in a merged body
+schedules nothing. A criterion the issue does not carry goes there too.
 
 `Green at` is one of:
 
@@ -111,6 +124,11 @@ diff reads that to tell a correction from a new feature.
 A dash is not a value. Below the table, say what was not checked and why,
 one line each.
 
+A bug reported from where users see it, such as a phone, a browser or a
+live host, is never one of those lines when no test runs on that surface.
+A unit test shows the branch behaves, not that the bug is gone where it
+was seen. Name the issue that checks it there.
+
 **Left for later.** One line per issue filed, with its number and why it
 waits. "None" when there is nothing.
 
@@ -121,10 +139,13 @@ waits. "None" when there is nothing.
   about the change, not the story.
 - Test counts, line numbers, commit hashes. A number goes in only when it
   changes what the reader decides.
-- A file list. The diff has it.
+- A file list. The diff has it. *Adds / removes* names what each changed
+  file gives the system, not its path.
 - A defence of a choice nobody would question.
 - A restatement of the issue or a design record. Link it, or say where
   this departs from it.
+- A criterion the issue does not carry, in the first table. It belongs in
+  *Beyond the issue*.
 
 Run the `unslop` skill over the result.
 
@@ -139,6 +160,9 @@ Run the `unslop` skill over the result.
    person merging stop?
 4. Does every acceptance criterion appear in the table, and does every
    row that is not green at merge say who checks it or which issue owns it?
+   Is any row claimed green that is not?
+5. Does every file `git diff --name-only` lists fall under a line in
+   *Adds / removes*?
 
 ## Example
 
