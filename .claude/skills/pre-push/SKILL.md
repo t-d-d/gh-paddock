@@ -127,8 +127,15 @@ Never push to main.
   each file with its `Relevance:` line, which names the paths it covers.
   A diff that changes what a rule means links the issue where the owner
   agreed the change, and updates the file's History line.
-- **Pull request check:** every check the pull request gets: `gate`,
-  `image`, both `runner-image` builds and `soci`.
+- **Pull request check:** the gate workflow's checks: `gate`, `image`,
+  both `runner-image` builds and `soci`. They run on a draft too.
+  Governor's own check comes only once the pull request is ready, so do
+  not wait for it.
 - **Who merges:** Governor's PR review merges a simplification or a
   correction that passes. The owner merges any other, and any that
   changes a path on the human-only list in `.github/governor.json`.
+- **More:** No run starts on a branch here, so step 5 has none to wait
+  for: raise the pull request straight after the push. A draft gets no
+  review and no conflict message from governor, so never end a turn with
+  the pull request in draft. `github-tooling` gives the calls that set
+  draft and ready.

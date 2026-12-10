@@ -47,6 +47,8 @@ repository's owner and name and `access: push`, then `git fetch origin`.
 | `gh pr view <n>` | `gh api repos/{owner}/{repo}/pulls/<n>` |
 | `gh pr create` | `gh api repos/{owner}/{repo}/pulls -f title=... -f head=<branch> -f base=main -f body=...` |
 | `gh pr checks <n>` | `gh api repos/{owner}/{repo}/commits/<sha>/check-runs` |
+| `gh pr ready <n> --undo` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft` |
+| `gh pr ready <n>` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review` |
 | `gh label list` | `gh api repos/{owner}/{repo}/labels` |
 
 A label with a space needs encoding in a query: `labels=type:%20enhancement`.
