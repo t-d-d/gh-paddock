@@ -14,7 +14,7 @@ import yaml from 'js-yaml';
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 const SKILLS = '.claude/skills/';
-const EXPECTED = ['fetch-ticket', 'pr-description', 'unslop'];
+const EXPECTED = ['constraints', 'fetch-ticket', 'pr-description', 'pre-push', 'unslop'];
 
 type Credit = { skill?: unknown; url?: unknown };
 
@@ -32,7 +32,7 @@ const closingOf = (folder: string) => {
 };
 
 describe('a skill copied from another repo', () => {
-  test('fetch-ticket, pr-description and unslop are copies of the skills in t-d-d/skills', () => {
+  test('constraints, fetch-ticket, pr-description, pre-push and unslop are copies of the skills in t-d-d/skills', () => {
     for (const folder of EXPECTED) {
       assert.ok(copies().includes(folder), `${folder} is a copy: the copies are ${copies().join(', ') || 'none'}`);
       assert.match(String(creditsOf(folder)[0]?.url), new RegExp(`^https://github\\.com/t-d-d/skills/blob/[0-9a-f]{40}/skills/${folder}/SKILL\\.md$`), folder);
@@ -77,6 +77,28 @@ describe('a skill copied from another repo', () => {
     const closing = closingOf('pr-description');
     assert.doesNotMatch(closing, /Replace each line/, 'upstream\'s placeholder lines are filled in');
     for (const value of ['.github/pull_request_template.md', 'a simplification that changes no behaviour', 'a behaviour nobody chose', 'whether behaviour changes', 'found work is an issue of its own', '`.github/governor.json`', 'this public repo', '`type: prd`', '`docs/constraints/`', '`npm run gate`', '`scripts/probe.mjs`']) assert.ok(closing.includes(value), value);
+  });
+
+  /** A closing section with each line wrap read as a space, and upstream's placeholder lines gone. */
+  const filledIn = (folder: string) => {
+    const closing = closingOf(folder);
+    assert.doesNotMatch(closing, /Replace each line/, `${folder}: upstream's placeholder lines are filled in`);
+    return closing.replace(/\s+/g, ' ');
+  };
+
+  test('constraints names what counts as code here and what a change to a rule takes', () => {
+    const closing = filledIn('constraints');
+    for (const value of ['**Code:**', 'The stacks', 'the workflows', 'the Dockerfile', '`go.mod`', '`package.json`', '**Changing a constraint:**', 'an issue the owner agrees to', 'History line']) assert.ok(closing.includes(value), value);
+  });
+
+  test('constraints builds its index from the repo root, wherever the session starts', () => {
+    assert.match(read(`${SKILLS}constraints/SKILL.md`), /^!`cd \$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/\.\. && grep /m);
+    assert.ok(existsSync(new URL(`${SKILLS}constraints/../../../docs/constraints/README.md`, root)), 'three folders up from the skill is the repo root');
+  });
+
+  test('pre-push names this repo\'s checks, rules, pull request check and who merges', () => {
+    const closing = filledIn('pre-push');
+    for (const value of ['**Checks:** `npm run gate`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** `gate`', '**Who merges:**', 'Governor\'s PR review', 'the owner']) assert.ok(closing.includes(value), value);
   });
 
   test('the template asks for the Outcome the skill describes', () => {
