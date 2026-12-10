@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pr-description
-      url: "https://github.com/t-d-d/skills/blob/87268e777e4ee02938c8cbdb61717eb598a3fdae/skills/pr-description/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/4c8c11fb7d6d9ae8c28ee45fe921d99ceff79ed7/skills/pr-description/SKILL.md"
 ---
 
 # Pull request description
@@ -28,7 +28,7 @@ the system now is.
 
 Fill it from the diff, the issue, and any design records or rules the
 change touched. Do not fill it from memory of the session. Read the diff
-once more before writing, and read the issue again: an issue edited after
+once more before writing, and fetch the issue again: an issue edited after
 you picked it up changes what the pull request must meet.
 
 For the step line, read what the issue is part of: the parent its body
@@ -180,13 +180,14 @@ A step's *Outcome*, from a pull request that changes only tests:
 ## Running it here
 
 - **Template:** `.github/pull_request_template.md`.
-- **Readers:** governor's review merges a simplification or a correction
-  that passes, and the owner merges what it leaves. The review reads only
-  the body, the tickets it closes and the list of changed files, and holds
-  them to the checklist in `.github/governor.json`. So the Outcome says
-  whether behaviour changes: the review sends back a description that does
-  not say. Anyone can read this public repo afterwards. `pre-push` step 5
-  sends a session here.
+- **Readers:** governor's review merges a pull request that passes its
+  checklist and is a simplification that changes no behaviour, or a
+  correction of a behaviour nobody chose that gives nothing up. The owner
+  merges what it leaves. The review reads only the body, the tickets it
+  closes and the list of changed files, and holds them to the checklist in
+  `.github/governor.json`. So the Outcome says whether behaviour changes:
+  the review sends back a description that does not say. Anyone can read
+  this public repo afterwards. `pre-push` step 5 sends a session here.
 - **Records:** the design records are PRDs, which are issues labelled
   `type: prd`, and decisions, which live in issues. The written rules are
   the constraint files in `docs/constraints/`.
@@ -194,3 +195,5 @@ A step's *Outcome*, from a pull request that changes only tests:
   deploy's probe of the listener (`scripts/probe.mjs`). `by hand` is the
   owner's, such as a session a real ticket starts, or an alarm email
   arriving.
+- **More:** found work is an issue of its own here, never part of the
+  branch (`CLAUDE.md`, Scope), so *Drift* lists none.

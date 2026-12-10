@@ -6,7 +6,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: fetch-ticket
-      url: "https://github.com/t-d-d/skills/blob/87268e777e4ee02938c8cbdb61717eb598a3fdae/skills/fetch-ticket/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/4c8c11fb7d6d9ae8c28ee45fe921d99ceff79ed7/skills/fetch-ticket/SKILL.md"
 ---
 
 # Fetch a ticket
