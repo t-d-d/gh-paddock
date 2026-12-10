@@ -8,7 +8,11 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
 const root = new URL('../', import.meta.url);
@@ -88,17 +92,20 @@ describe('a skill copied from another repo', () => {
 
   test('constraints names what counts as code here and what a change to a rule takes', () => {
     const closing = filledIn('constraints');
-    for (const value of ['**Code:**', 'The stacks', 'the workflows', 'the Dockerfile', '`go.mod`', '`package.json`', '**Changing a constraint:**', 'an issue the owner agrees to', 'History line']) assert.ok(closing.includes(value), value);
+    for (const value of ['**Code:** config, the stacks', 'the workflows', 'the Dockerfile', '`go.mod`', '`package.json`', '`.claude/rules/constraints.md`', '**Changing a constraint:**', 'an issue the owner agrees to', 'History line']) assert.ok(closing.includes(value), value);
   });
 
   test('constraints builds its index from the repo root, wherever the session starts', () => {
-    assert.match(read(`${SKILLS}constraints/SKILL.md`), /^!`cd \$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/\.\. && grep /m);
-    assert.ok(existsSync(new URL(`${SKILLS}constraints/../../../docs/constraints/README.md`, root)), 'three folders up from the skill is the repo root');
+    const command = /^!`(.+)`$/m.exec(read(`${SKILLS}constraints/SKILL.md`))?.[1] ?? '';
+    const elsewhere = mkdtempSync(join(tmpdir(), 'index-'));
+    const out = execFileSync('bash', ['-c', command], { cwd: elsewhere, env: { PATH: process.env.PATH, CLAUDE_SKILL_DIR: fileURLToPath(new URL(`${SKILLS}constraints`, root)) }, encoding: 'utf8' });
+    const files = readdirSync(new URL('docs/constraints/', root)).filter((file) => file.endsWith('.md') && file !== 'README.md');
+    assert.deepEqual(out.trim().split('\n').map((line) => line.split(':Relevance:')[0]), files.sort().map((file) => `docs/constraints/${file}`));
   });
 
   test('pre-push names this repo\'s checks, rules, pull request check and who merges', () => {
     const closing = filledIn('pre-push');
-    for (const value of ['**Checks:** `npm run gate`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** `gate`', '**Who merges:**', 'Governor\'s PR review', 'the owner']) assert.ok(closing.includes(value), value);
+    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** every check the pull request gets: `gate`, `image`, both `runner-image` builds and `soci`', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
   });
 
   test('the template asks for the Outcome the skill describes', () => {

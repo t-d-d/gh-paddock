@@ -97,11 +97,14 @@ touches, go back to step 1. Then push the branch. Never push to main.
 
 ## Running it here
 
-- **Checks:** `npm run gate`.
+- **Checks:** `npm run gate`. A docs-only change still runs
+  `npm run scan`.
 - **Written rules:** `docs/constraints/`. The `constraints` skill lists
   each file with its `Relevance:` line, which names the paths it covers.
   A diff that changes what a rule means links the issue where the owner
   agreed the change, and updates the file's History line.
-- **Pull request check:** `gate`.
+- **Pull request check:** every check the pull request gets: `gate`,
+  `image`, both `runner-image` builds and `soci`.
 - **Who merges:** Governor's PR review merges a simplification or a
-  correction that passes, and the owner merges any other.
+  correction that passes. The owner merges any other, and any that
+  changes a path on the human-only list in `.github/governor.json`.
