@@ -6,7 +6,7 @@ import globals from "globals";
 // hold the stacks, the workflows and the public-repo rules. The listener is
 // Go, checked by `go vet` in `npm run go`.
 export default [
-  { ignores: ["node_modules/**"] },
+  { ignores: ["node_modules/**", ".claude/skills/constraints/**"] },
   {
     files: ["**/*.mjs", "**/*.js", "**/*.ts"],
     languageOptions: {
