@@ -1,7 +1,12 @@
 ---
 name: constraints
-description: Check the architectural-constraint catalogue before changing code. Must run before making or planning any code or test edit, however small. Not needed for docs-only edits. Config, the deployment definition and package.json count as code.
-allowed-tools: Bash(grep *), Bash(echo *)
+description: Check the architectural-constraint catalogue before changing code. Must run before making or planning any code or test edit, however small, and before editing a constraint file. Not needed for other docs-only edits. Config, the deployment definition and package.json count as code.
+allowed-tools: Bash(cd ${CLAUDE_SKILL_DIR}/../../..), Bash(grep *), Bash(echo *)
+metadata:
+  # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
+  credits:
+    - skill: constraints
+      url: "https://github.com/t-d-d/skills/blob/a7058451b9729f59c3e5dc3793d52bccf6e58401/skills/constraints/SKILL.md"
 ---
 
 # Constraints
@@ -12,11 +17,14 @@ task, it is authoritative. The format is in `docs/constraints/README.md`.
 
 ## The catalogue
 
-!`grep -H --exclude=README.md '^Relevance:' docs/constraints/*.md || echo "(catalogue empty or unreadable: run from the repo root and check with ls docs/constraints/)"`
+!`cd ${CLAUDE_SKILL_DIR}/../../.. && grep -H --exclude=README.md '^Relevance:' docs/constraints/*.md || echo "(catalogue empty or unreadable: check from the repo root with ls docs/constraints/)"`
 
 The block above is the index: one `file:Relevance:` line per constraint
-file. If you see anything else there, such as a placeholder or an error,
-the command did not run. Run it yourself from the repo root.
+file. Its paths start at the repo root, which is not always the working
+directory. If it is a short preview saying the full output was written to
+a file, read that file whole: matching needs every line. If you see
+anything else there, such as a placeholder or an error, the command did
+not run. Run it yourself from the repo root.
 
 ## Procedure
 
@@ -25,18 +33,30 @@ the command did not run. Run it yourself from the repo root.
    matches, it matches. If no file matches, the set has no opinion on
    this change, so proceed.
 
-2. Read every matching file completely before editing that area. Its
-   `Rules` and `Do not` sections bind your change. Its `Judgment:` line,
-   if it has one, names what no automated check holds.
+2. Read every matching file completely before editing that area. The
+   index says only when to read a file. Its `Rules` and `Do not` sections
+   bind your change. Its `Judgment:` line, if it has one, names what no
+   automated check holds.
 
 3. If the task conflicts with a matching constraint, stop. That means the
    issue asks for something a rule forbids, or the natural implementation
    is listed under `Do not`. Tell the user, or say so in the pull request
    or the issue if you are working unattended. Do not quietly follow the
-   issue, and do not quietly "improve" past the constraint. Changing a
-   constraint takes an issue the owner agrees to, linked from the
-   file's History line.
+   issue, and do not quietly "improve" past the constraint. § Running it
+   here says what a change to a constraint takes.
 
-4. A sub-agent sees this text only if it invokes the skill itself. When
+4. Before you write a constraint file itself, read
+   `docs/constraints/README.md`. A change to behaviour does not write
+   that behaviour into the file its paths matched.
+
+5. A sub-agent sees this text only if it invokes the skill itself. When
    you hand edits to a sub-agent, tell it in its prompt to invoke this
    skill before its first edit.
+
+## Running it here
+
+- **Code:** config, the stacks, the workflows, the Dockerfile, `go.mod`
+  and `package.json` count as code. `.claude/rules/constraints.md` lists
+  the paths.
+- **Changing a constraint:** a change to what a rule means takes an issue
+  the owner agrees to, linked from the file's History line.

@@ -8,13 +8,17 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 const SKILLS = '.claude/skills/';
-const EXPECTED = ['fetch-ticket', 'pr-description', 'unslop'];
+const EXPECTED = ['constraints', 'fetch-ticket', 'pr-description', 'pre-push', 'unslop'];
 
 type Credit = { skill?: unknown; url?: unknown };
 
@@ -32,7 +36,7 @@ const closingOf = (folder: string) => {
 };
 
 describe('a skill copied from another repo', () => {
-  test('fetch-ticket, pr-description and unslop are copies of the skills in t-d-d/skills', () => {
+  test('constraints, fetch-ticket, pr-description, pre-push and unslop are copies of the skills in t-d-d/skills', () => {
     for (const folder of EXPECTED) {
       assert.ok(copies().includes(folder), `${folder} is a copy: the copies are ${copies().join(', ') || 'none'}`);
       assert.match(String(creditsOf(folder)[0]?.url), new RegExp(`^https://github\\.com/t-d-d/skills/blob/[0-9a-f]{40}/skills/${folder}/SKILL\\.md$`), folder);
@@ -77,6 +81,31 @@ describe('a skill copied from another repo', () => {
     const closing = closingOf('pr-description');
     assert.doesNotMatch(closing, /Replace each line/, 'upstream\'s placeholder lines are filled in');
     for (const value of ['.github/pull_request_template.md', 'a simplification that changes no behaviour', 'a behaviour nobody chose', 'whether behaviour changes', 'found work is an issue of its own', '`.github/governor.json`', 'this public repo', '`type: prd`', '`docs/constraints/`', '`npm run gate`', '`scripts/probe.mjs`']) assert.ok(closing.includes(value), value);
+  });
+
+  /** A closing section with each line wrap read as a space, and upstream's placeholder lines gone. */
+  const filledIn = (folder: string) => {
+    const closing = closingOf(folder);
+    assert.doesNotMatch(closing, /Replace each line/, `${folder}: upstream's placeholder lines are filled in`);
+    return closing.replace(/\s+/g, ' ');
+  };
+
+  test('constraints names what counts as code here and what a change to a rule takes', () => {
+    const closing = filledIn('constraints');
+    for (const value of ['**Code:** config, the stacks', 'the workflows', 'the Dockerfile', '`go.mod`', '`package.json`', '`.claude/rules/constraints.md`', '**Changing a constraint:**', 'an issue the owner agrees to', 'History line']) assert.ok(closing.includes(value), value);
+  });
+
+  test('constraints builds its index from the repo root, wherever the session starts', () => {
+    const command = /^!`(.+)`$/m.exec(read(`${SKILLS}constraints/SKILL.md`))?.[1] ?? '';
+    const elsewhere = mkdtempSync(join(tmpdir(), 'index-'));
+    const out = execFileSync('bash', ['-c', command], { cwd: elsewhere, env: { PATH: process.env.PATH, CLAUDE_SKILL_DIR: fileURLToPath(new URL(`${SKILLS}constraints`, root)) }, encoding: 'utf8' });
+    const files = readdirSync(new URL('docs/constraints/', root)).filter((file) => file.endsWith('.md') && file !== 'README.md');
+    assert.deepEqual(out.trim().split('\n').map((line) => line.split(':Relevance:')[0]), files.sort().map((file) => `docs/constraints/${file}`));
+  });
+
+  test('pre-push names this repo\'s checks, rules, pull request check and who merges', () => {
+    const closing = filledIn('pre-push');
+    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** every check the pull request gets: `gate`, `image`, both `runner-image` builds and `soci`', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
   });
 
   test('the template asks for the Outcome the skill describes', () => {
