@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
+import eslintConfig from '../eslint.config.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
@@ -26,6 +27,9 @@ const frontOf = (folder: string) => /^---\n([\s\S]*?)\n---\n/.exec(read(`${SKILL
 const creditsOf = (folder: string) => (yaml.load(frontOf(folder)) as { metadata?: { credits?: Credit[] } } | undefined)?.metadata?.credits ?? [];
 /** Every skill with a `credits` block is a copy, whichever repo it came from. */
 const copies = () => readdirSync(new URL(SKILLS, root)).filter((folder) => /^ {2}credits:$/m.test(frontOf(folder)));
+const filesOf = (folder: string) => readdirSync(new URL(`${SKILLS}${folder}/`, root), { recursive: true, encoding: 'utf8' });
+const isScript = (file: string) => /\.[cm]?[jt]s$/.test(file);
+const isTest = (file: string) => /\.test\.[cm]?[jt]s$/.test(file);
 /** The repo's own section of a copy, which closes the file. */
 const closingOf = (folder: string) => {
   const parts = read(`${SKILLS}${folder}/SKILL.md`).split('\n## Running it here\n');
@@ -65,6 +69,20 @@ describe('a skill copied from another repo', () => {
     for (const folder of readdirSync(new URL(SKILLS, root))) {
       assert.ok(!existsSync(new URL(`${SKILLS}${folder}/UPSTREAM.md`, root)), `${folder}: its credits say where it came from`);
     }
+  });
+
+  test('the test command runs each copied script\'s test', () => {
+    const command = (JSON.parse(read('package.json')) as { scripts: { test: string } }).scripts.test;
+    const tests = copies().flatMap((folder) => filesOf(folder).filter(isTest).map((file) => `${SKILLS}${folder}/${file}`));
+    assert.ok(tests.includes(`${SKILLS}constraints/index.test.mjs`), 'constraints has its test');
+    for (const path of tests) assert.ok(command.split(/\s+/).includes(path), `npm test runs ${path}`);
+  });
+
+  test('lint leaves a copy with a script alone, so it stays the same as upstream', () => {
+    const ignores = (eslintConfig as { ignores?: string[] }[]).flatMap((entry) => (Object.keys(entry).length === 1 ? entry.ignores ?? [] : []));
+    const withScript = copies().filter((folder) => filesOf(folder).some(isScript));
+    assert.ok(withScript.includes('constraints'), 'constraints has its test file');
+    for (const folder of withScript) assert.ok(ignores.includes(`${SKILLS}${folder}/**`), `eslint ignores ${SKILLS}${folder}/**`);
   });
 
   test('fetch-ticket reads blockers from the native links, and names this repo\'s values', () => {

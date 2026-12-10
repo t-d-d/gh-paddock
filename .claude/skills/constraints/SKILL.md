@@ -1,12 +1,12 @@
 ---
 name: constraints
 description: Check the architectural-constraint catalogue before changing code. Must run before making or planning any code or test edit, however small, and before editing a constraint file. Not needed for other docs-only edits. Config, the deployment definition and package.json count as code.
-allowed-tools: Bash(cd ${CLAUDE_SKILL_DIR}/../../..), Bash(grep *), Bash(echo *)
+allowed-tools: Bash(cd "${CLAUDE_SKILL_DIR}/../../.."), Bash(grep *), Bash(echo *)
 metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: constraints
-      url: "https://github.com/t-d-d/skills/blob/a7058451b9729f59c3e5dc3793d52bccf6e58401/skills/constraints/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/cdca755057fbeb98cf0745ef39cb0d5597aae1f5/skills/constraints/SKILL.md"
 ---
 
 # Constraints
@@ -17,7 +17,7 @@ task, it is authoritative. The format is in `docs/constraints/README.md`.
 
 ## The catalogue
 
-!`cd ${CLAUDE_SKILL_DIR}/../../.. && grep -H --exclude=README.md '^Relevance:' docs/constraints/*.md || echo "(catalogue empty or unreadable: check from the repo root with ls docs/constraints/)"`
+!`(cd "${CLAUDE_SKILL_DIR}/../../.." && grep -H --exclude=README.md '^Relevance:' docs/constraints/*.md) || echo "(catalogue empty or unreadable: check from the repo root with ls docs/constraints/)"`
 
 The block above is the index: one `file:Relevance:` line per constraint
 file. Its paths start at the repo root, which is not always the working
