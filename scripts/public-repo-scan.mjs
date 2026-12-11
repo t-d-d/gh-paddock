@@ -5,7 +5,9 @@
  * and refuses:
  *
  *   - account:       a twelve-digit AWS account id, AWS's documented
- *                    example 123456789012 aside. Every ARN carries one;
+ *                    example 123456789012 aside, and twelve digits inside
+ *                    an unbroken run of 32 or more hex characters, which
+ *                    is a hash or a commit id. Every ARN carries one;
  *   - installation:  a GitHub App installation id (seven or more digits
  *                    beside the word installation);
  *   - claude-id:     a claude.ai environment or session id (`env_`,
@@ -39,9 +41,32 @@ const isDoc = (/** @type {string} */ path) => path === 'README.md' || /^docs\/.+
  */
 const NOT_BARE = new RegExp(`(?<=[A-Za-z0-9_-])${SERVED.source}|${SERVED.source}(?=[A-Za-z0-9_:#-])`, 'gi');
 
-/** @type {Array<{ kind: string, pattern: RegExp, allow?: (match: string) => boolean, inDoc?: RegExp }>} */
+/** A run of hex this long is a hash or a commit id, not text around an id. */
+const HASH_LENGTH = 32;
+const HEX = /[0-9a-f]/i;
+
+/**
+ * Whether the match sits inside an unbroken run of HASH_LENGTH or more hex
+ * characters, in either case.
+ *
+ * @param {RegExpMatchArray} match
+ * @param {string} line
+ */
+const inHash = (match, line) => {
+  let start = match.index ?? 0;
+  let end = start + match[0].length;
+  while (start > 0 && HEX.test(line.charAt(start - 1))) start -= 1;
+  while (end < line.length && HEX.test(line.charAt(end))) end += 1;
+  return end - start >= HASH_LENGTH;
+};
+
+/** @type {Array<{ kind: string, pattern: RegExp, allow?: (match: RegExpMatchArray, line: string) => boolean, inDoc?: RegExp }>} */
 const RULES = [
-  { kind: 'account', pattern: /(?<![0-9])[0-9]{12}(?![0-9])/g, allow: (match) => match === '123456789012' },
+  {
+    kind: 'account',
+    pattern: /(?<![0-9])[0-9]{12}(?![0-9])/g,
+    allow: (match, line) => match[0] === '123456789012' || inHash(match, line),
+  },
   { kind: 'installation', pattern: /installations?\b[^\n]{0,40}?(?<![0-9])[0-9]{7,}(?![0-9])/gi },
   { kind: 'claude-id', pattern: /\b(?:env|session|cse)_[A-Za-z0-9]{20,}/g },
   { kind: 'issue-number', pattern: /#[0-9]{4,}(?![0-9A-Za-z])|\/(?:issues|pull)\/[0-9]{4,}(?![0-9])/g },
@@ -69,7 +94,7 @@ export const scanText = (path, text) => {
   text.split('\n').forEach((content, index) => {
     for (const { kind, pattern, allow } of rules) {
       for (const match of content.matchAll(pattern)) {
-        if (allow?.(match[0])) continue;
+        if (allow?.(match, content)) continue;
         findings.push({ path, line: index + 1, kind, text: match[0] });
       }
     }
