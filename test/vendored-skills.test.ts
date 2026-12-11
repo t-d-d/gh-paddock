@@ -129,6 +129,7 @@ describe('a skill copied from another repo', () => {
 
   test('github-tooling gives the calls that pre-push\'s draft and rewrite step needs', () => {
     assert.match((read(`${SKILLS}pre-push/SKILL.md`).split('\n## Running it here\n')[0] ?? '').replace(/\s+/g, ' '), /\*\*Draft:\*\* if the pull request is already open and ready, set it to draft\./, 'upstream still has the step');
+    assert.match((read(`${SKILLS}pre-push/SKILL.md`).split('\n## Running it here\n')[0] ?? '').replace(/\s+/g, ' '), /\*\*Description:\*\* if the pull request is open, run the `pr-description` skill over the final diff and update its title and body/, 'upstream still has the rewrite step');
     const tooling = read(`${SKILLS}github-tooling/SKILL.md`);
     for (const row of ['| `gh pr ready <n> --undo` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft` |', '| `gh pr ready <n>` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review` |', '| `gh pr edit <n>` | `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=... -F body=@<file>` |']) assert.ok(tooling.split('\n').includes(row), row);
     assert.ok(filledIn('pre-push').includes('**Draft and ready:** `github-tooling` gives the two calls'), 'the closing section points there');
