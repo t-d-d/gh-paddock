@@ -174,9 +174,11 @@ draft, even when it stops on a run it cannot make green.
   not wait for it.
 - **Draft and ready:** `github-tooling` gives the two calls, since
   `gh pr ready` is refused in a cloud session. A draft gets no review
-  and no conflict message from governor, so do step 4's Ready before
-  the turn ends. Report a draft you left alone in a comment on the pull
-  request, since nobody reads an unattended session's reply.
+  and no conflict message from governor, so set ready, before the turn
+  ends, a pull request you set to draft, as step 4 says. Report a draft
+  you left alone once, in a comment on the pull request, which the
+  `gh issue comment` call there posts: nobody reads an unattended
+  session's reply.
 - **Who merges:** Governor's PR review merges a simplification or a
   correction that passes. The owner merges any other, and any that
   changes a path on the human-only list in `.github/governor.json`.
