@@ -218,7 +218,8 @@ A step's *Outcome*, from a pull request that changes only tests:
   closes and the list of changed files, and holds them to the checklist in
   `.github/governor.json`. So the Outcome says whether behaviour changes:
   the review sends back a description that does not say. Anyone can read
-  this public repo afterwards. `pre-push` step 5 sends a session here.
+  this public repo afterwards. `pre-push` sends a session here: step 4
+  for an open pull request, step 5 for a new one.
 - **Records:** the design records are PRDs, which are issues labelled
   `type: prd`, and decisions, which live in issues. The written rules are
   the constraint files in `docs/constraints/`.
