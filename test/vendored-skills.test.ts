@@ -99,6 +99,7 @@ describe('a skill copied from another repo', () => {
     const closing = closingOf('pr-description');
     assert.doesNotMatch(closing, /Replace each line/, 'upstream\'s placeholder lines are filled in');
     for (const value of ['.github/pull_request_template.md', 'a simplification that changes no behaviour', 'a behaviour nobody chose', 'whether behaviour changes', 'found work is an issue of its own', '`.github/governor.json`', 'this public repo', '`type: prd`', '`docs/constraints/`', '`npm run gate`', '`scripts/probe.mjs`']) assert.ok(closing.includes(value), value);
+    assert.ok(closing.replace(/\s+/g, ' ').includes('`pre-push` sends a session here: step 4 for an open pull request, step 5 for a new one'), 'names both steps of pre-push that send a session here');
   });
 
   /** A closing section with each line wrap read as a space, and upstream's placeholder lines gone. */
@@ -123,7 +124,7 @@ describe('a skill copied from another repo', () => {
 
   test('pre-push names this repo\'s checks, rules, pull request check and who merges', () => {
     const closing = filledIn('pre-push');
-    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** the gate workflow\'s checks: `gate`, `image`, both `runner-image` builds and `soci`', 'They run on a draft too', 'Governor\'s own check comes only once the pull request is ready', '**Draft and ready:** `github-tooling` gives the two calls', 'A draft gets no review and no conflict message from governor, so set a pull request you set to draft back to ready before the turn ends', '**More:** No run starts on a branch here', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
+    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** the gate workflow\'s checks: `gate`, `image`, both `runner-image` builds and `soci`', 'They run on a draft too', 'Governor\'s own check comes only once the pull request is ready', '**Draft and ready:** `github-tooling` gives the two calls', 'A draft gets no review and no conflict message from governor, so set a pull request you set to draft, in this run of step 4 or an earlier one, back to ready before the turn ends', '**More:** No run starts on a branch here', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
   });
 
   test('github-tooling gives the calls that pre-push\'s draft step needs', () => {

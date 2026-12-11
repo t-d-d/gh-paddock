@@ -165,7 +165,8 @@ draft, even when it stops on a run it cannot make green.
 - **Draft and ready:** `github-tooling` gives the two calls, since
   `gh pr ready` is refused in a cloud session. A draft gets no review
   and no conflict message from governor, so set a pull request you set
-  to draft back to ready before the turn ends.
+  to draft, in this run of step 4 or an earlier one, back to ready
+  before the turn ends.
 - **Who merges:** Governor's PR review merges a simplification or a
   correction that passes. The owner merges any other, and any that
   changes a path on the human-only list in `.github/governor.json`.
