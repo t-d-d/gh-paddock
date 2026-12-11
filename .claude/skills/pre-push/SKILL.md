@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pre-push
-      url: "https://github.com/t-d-d/skills/blob/1baf68e73f7ec1f395cecbc610d0e65a0f7fe543/skills/pre-push/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/dabb5452db16f4d943c186900a626a07f0f83b62/skills/pre-push/SKILL.md"
 ---
 
 # Pre-push
@@ -17,8 +17,10 @@ rules and who merges.
 ## 1. Catch up
 
 `git fetch origin main`, merge it in, and resolve conflicts until
-`git diff --check` is clean. Don't squash for its own sake. Rebase only
-when commits back each other out or churn the same lines.
+`git diff --check` is clean. Don't squash for its own sake. On a branch
+you have not pushed yet, you may rebase when commits back each other out
+or churn the same lines. On a branch already pushed, merge and do not
+rebase: a rebase there needs a force push, and many repos refuse one.
 
 ## 2. Run the checks on the merged tree
 
@@ -91,20 +93,42 @@ Every finding ends one of three ways:
   request body is lost at merge.
 
 If you fixed code, commit the fixes and run the check command again.
-If a fix that run forces changes the design rather than a line or two,
-that fix goes back through the review.
+If that second run of the check command fails, and the fix it needs
+changes the design rather than a line or two, that fix goes back through
+the review.
 
 ## 4. Push
 
-Run `git fetch origin main`, then, as a separate command with no
-`git push` in it, `git merge-base --is-ancestor origin/main HEAD`. A
-fetch can fail with exit 1 too: run it again. After a fetch that
-succeeded, exit 0 from the ancestry test means main has not moved. Exit
-1 means it moved: go back to step 1, and skip the re-run of the checks
-only when the new commits touch nothing your diff touches. If the pull
-request is already open, set it to draft before you push, and back to
-ready once every run step 5 waits for is green. Then push the branch.
-Never push to main.
+Run `git fetch origin main`. If it fails, run it again, up to three
+tries in all. If the third try fails, stop: do not push, and report the
+fetch's error.
+
+After a fetch that succeeded, run `git merge-base --is-ancestor
+origin/main HEAD` as a separate command with no `git push` in it. Read
+this test only after a fetch that succeeded: a failed fetch leaves
+`origin/main` where it was. Exit 0 means main has not moved: go on to
+the push. Exit 1 means it moved: go back to step 1 and merge it in.
+Then, if the new commits from main touch any file your diff touches, or
+the merge had conflicts, run step 2 and step 3 again, the checks and the
+review. If they touch no such file, skip both. Either way, come back to
+the start of this step.
+
+Then push, in this order:
+
+- **Draft:** if the pull request is already open and ready, set it to
+  draft.
+- **Push** the branch. Never push to main.
+- **Ready:** if the pull request is open and in draft, set it back to
+  ready. Do that once every run you started on the branch is green at
+  the head you pushed, and, where the pull request check runs on a
+  draft, once that check is green too. Where the check does not run on a
+  draft, or no check runs on the pull request, the runs you started are
+  all you wait for, and where § Running it here does not say, take it
+  that the check does not run on a draft. Where you started no run
+  either, set it ready straight after the push.
+
+The session does not end with its pull request in draft, even when it
+stops on a run it cannot make green.
 
 ## 5. Raise the pull request
 
@@ -131,11 +155,11 @@ Never push to main.
   both `runner-image` builds and `soci`. They run on a draft too.
   Governor's own check comes only once the pull request is ready, so do
   not wait for it.
+- **Draft and ready:** `github-tooling` gives the two calls, since
+  `gh pr ready` is refused in a cloud session. A draft gets no review
+  and no conflict message from governor.
 - **Who merges:** Governor's PR review merges a simplification or a
   correction that passes. The owner merges any other, and any that
   changes a path on the human-only list in `.github/governor.json`.
-- **More:** No run starts on a branch here, so step 5 has none to wait
-  for: raise the pull request straight after the push. A draft gets no
-  review and no conflict message from governor, so never end a turn with
-  the pull request in draft. `github-tooling` gives the calls that set
-  draft and ready.
+- **More:** No run starts on a branch here, so step 5 has no run of
+  yours to wait for: raise the pull request straight after the push.
