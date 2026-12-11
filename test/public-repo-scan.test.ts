@@ -35,7 +35,10 @@ describe('the public-repo scan', () => {
     const sha256 = `${'ab12cd34ef56ab78cd90ef12ab'}${account}${'cd34ef56ab78cd90ef12ab34cd'}`;
     const commit = `${'f1e2d3c4b5a6fe'}${account}${'a6b5c4d3e2f1ab'}`;
     assert.equal(sha256.length, 64);
+    const run32 = `${'abcdefabcd'}${account}${'fedcbafedc'}`;
     assert.equal(commit.length, 40);
+    assert.equal(run32.length, 32);
+    assert.deepEqual(kinds('scripts/x.mjs', run32), []);
     assert.deepEqual(kinds('.claude/skills/x/SKILL.md', `sha256: ${sha256}`), []);
     assert.deepEqual(kinds('.claude/skills/x/SKILL.md', `sha256: ${sha256.toUpperCase()}`), []);
     assert.deepEqual(kinds('.github/workflows/x.yml', `uses: o/a@${commit} # v1`), []);
