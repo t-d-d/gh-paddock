@@ -51,6 +51,10 @@ these runners serve is the owner's business, not the repo's.
 - scripts/public-repo-scan.mjs refuses the ids and names above, in every
   tracked file and path, with no file exempted. A file that has to spell a
   refused value to test the scan builds it from parts.
+- The scan takes any run of exactly twelve digits for an account id,
+  except AWS's example and twelve digits inside an unbroken run of 32 or
+  more hex characters, in either case. A run that long is a hash or a
+  commit id. Twelve digits beside a few hex letters are still refused.
 
 ## Examples
 
@@ -77,4 +81,4 @@ these runners serve is the owner's business, not the repo's.
   only a String, which would store the key unencrypted.
 
 Judgment: no check sees three things. A log line or error message that names an ARN or a registry: the scan reads files, not what the code prints. A served repo other than the one name the scan knows: the list is private, so the scan cannot hold it. A runner group's setting for public repos: it lives in GitHub. Commit trailers and posts carry the session's URL on purpose, as gh-governor routes by it; this rule covers files.
-History: Set with the repo's scaffold, November 2026, under PRD #1. Adapted from gh-governor's. The App key moved from Secrets Manager to Parameter Store in #33. The served repos' rule points to served-repos.md since #16. Governor's hook URL and key joined Parameter Store in #132.
+History: Set with the repo's scaffold, November 2026, under PRD #1. Adapted from gh-governor's. The App key moved from Secrets Manager to Parameter Store in #33. The served repos' rule points to served-repos.md since #16. Governor's hook URL and key joined Parameter Store in #132. The account rule passes twelve digits inside a long hex run since #175.

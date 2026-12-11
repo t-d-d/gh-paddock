@@ -29,6 +29,35 @@ describe('the public-repo scan', () => {
     assert.deepEqual(kinds('scripts/x.mjs', `arn:aws:ecs:eu-west-2:${account}:task/paddock/abc`), ['account']);
   });
 
+  test('passes twelve digits inside a hex run of 32 or more: a hash or a commit id', () => {
+    // A 64-character sha256 hash and a 40-character commit id, each with an
+    // account-shaped run of digits inside, built from parts.
+    const sha256 = `${'ab12cd34ef56ab78cd90ef12ab'}${account}${'cd34ef56ab78cd90ef12ab34cd'}`;
+    const commit = `${'f1e2d3c4b5a6fe'}${account}${'a6b5c4d3e2f1ab'}`;
+    assert.equal(sha256.length, 64);
+    assert.equal(commit.length, 40);
+    assert.deepEqual(kinds('.claude/skills/x/SKILL.md', `sha256: ${sha256}`), []);
+    assert.deepEqual(kinds('.claude/skills/x/SKILL.md', `sha256: ${sha256.toUpperCase()}`), []);
+    assert.deepEqual(kinds('.github/workflows/x.yml', `uses: o/a@${commit} # v1`), []);
+    assert.deepEqual(kinds('.github/workflows/x.yml', `uses: o/a@${commit.toUpperCase()} # v1`), []);
+  });
+
+  test('refuses twelve digits in a hex run shorter than 32, or beside a single hex letter', () => {
+    const run31 = `${'abcdefabcd'}${account}${'fedcbafed'}`;
+    assert.equal(run31.length, 31);
+    assert.deepEqual(kinds('scripts/x.mjs', run31), ['account']);
+    assert.deepEqual(kinds('scripts/x.mjs', run31.toUpperCase()), ['account']);
+    assert.deepEqual(kinds('scripts/x.mjs', `a${account}`), ['account']);
+    assert.deepEqual(kinds('scripts/x.mjs', `${account}F`), ['account']);
+  });
+
+  test('still refuses an account id on its own, in an ARN, a registry host and a URL', () => {
+    assert.deepEqual(kinds('docs/x.md', `account ${account}`), ['account']);
+    assert.deepEqual(kinds('infra/x.yml', `arn:aws:iam::${account}:role/x`), ['account']);
+    assert.deepEqual(kinds('infra/x.yml', `${account}.dkr.ecr.eu-west-2.amazonaws.com/paddock:latest`), ['account']);
+    assert.deepEqual(kinds('README.md', `https://${account}.signin.aws.amazon.com/console`), ['account']);
+  });
+
   test('refuses a GitHub App installation id', () => {
     assert.deepEqual(kinds('docs/x.md', `installation ${installation}`), ['installation']);
     assert.deepEqual(kinds('docs/x.md', 'installation 42'), []);
