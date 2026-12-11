@@ -5,7 +5,7 @@ metadata:
   # A copy. Before editing it, read https://github.com/t-d-d/skills/blob/main/skills/vendor-skills/SKILL.md
   credits:
     - skill: pre-push
-      url: "https://github.com/t-d-d/skills/blob/a4a56ad1a8d5723f6a4071a0dcb7012ba8f23cf7/skills/pre-push/SKILL.md"
+      url: "https://github.com/t-d-d/skills/blob/181e1e6b7daa949433aa39775379c861341105ec/skills/pre-push/SKILL.md"
 ---
 
 # Pre-push
@@ -117,21 +117,24 @@ Then push, in this order:
 
 - **Draft:** if the pull request is already open and ready, set it to
   draft. If it is open and in draft because this session set it to
-  draft, in this run of the step or an earlier one, leave it in draft:
-  Ready sets it back. Any other draft, leave in draft and do not set
-  ready in this step: a person, or another session, may be holding it.
-  This includes a draft left by a session that was cut off between Draft
-  and Ready, because nothing on the pull request tells that draft from
-  one someone is holding. Say in your reply that the pull request is in
-  draft, that this session did not set it to draft, and that someone
-  has to set it ready or say who holds it.
+  draft, in this run of the step or an earlier one, and has not set it
+  back to ready since, leave it in draft: Ready sets it back. Any other
+  draft, leave in draft and do not set ready in this step: a person, or
+  another session, may be holding it. This includes a draft left by a
+  session that was cut off between Draft and Ready, because nothing on
+  the pull request tells that draft from one someone is holding. Say
+  that the pull request is in draft, that this session did not set it
+  to draft, and that someone has to set it ready or say who holds it.
+  Say it where § Running it here says, and in your reply.
 - **Push** the branch. Never push to main.
 - **Description:** if the pull request is open, run the `pr-description`
   skill over the final diff and update its title and body, while it is
   still in draft. A review that starts on ready then reads the new
   description.
 - **Ready:** if this session set the pull request to draft, in this run
-  of the step or an earlier one, set it back to ready. This is the last thing the step does. Do it once every
+  of the step or an earlier one, and has not set it back to ready since,
+  set it back to ready. A draft the Draft bullet left alone is not one
+  of these. This is the last thing the step does. Do it once every
   run you started on the branch is green at the head you pushed, and,
   where the pull request check runs on a draft, once that check is green
   too. Where the check does not run on a draft, or no check runs on the
@@ -171,9 +174,11 @@ draft, even when it stops on a run it cannot make green.
   not wait for it.
 - **Draft and ready:** `github-tooling` gives the two calls, since
   `gh pr ready` is refused in a cloud session. A draft gets no review
-  and no conflict message from governor, so set a pull request you set
-  to draft, in this run of step 4 or an earlier one, back to ready
-  before the turn ends.
+  and no conflict message from governor, so set ready, before the turn
+  ends, a pull request you set to draft, as step 4 says. Report a draft
+  you left alone in a comment on the pull request (`github-tooling`
+  gives the call), unless your last comment already says so: nobody
+  reads an unattended session's reply.
 - **Who merges:** Governor's PR review merges a simplification or a
   correction that passes. The owner merges any other, and any that
   changes a path on the human-only list in `.github/governor.json`.
