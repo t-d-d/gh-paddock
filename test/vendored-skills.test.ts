@@ -123,14 +123,14 @@ describe('a skill copied from another repo', () => {
 
   test('pre-push names this repo\'s checks, rules, pull request check and who merges', () => {
     const closing = filledIn('pre-push');
-    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** the gate workflow\'s checks: `gate`, `image`, both `runner-image` builds and `soci`', 'They run on a draft too', 'Governor\'s own check comes only once the pull request is ready', '**More:** No run starts on a branch here', 'never end a turn with the pull request in draft', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
+    for (const value of ['**Checks:** `npm run gate`', 'A docs-only change still runs `npm run scan`', '**Written rules:**', '`docs/constraints/`', 'The `constraints` skill', 'History line', '**Pull request check:** the gate workflow\'s checks: `gate`, `image`, both `runner-image` builds and `soci`', 'They run on a draft too', 'Governor\'s own check comes only once the pull request is ready', '**Draft and ready:** `github-tooling` gives the two calls', 'A draft gets no review and no conflict message from governor, so set it ready before the turn ends', '**More:** No run starts on a branch here', '**Who merges:** Governor\'s PR review merges a simplification or a correction that passes. The owner merges any other, and any that changes a path on the human-only list in `.github/governor.json`']) assert.ok(closing.includes(value), value);
   });
 
   test('github-tooling gives the calls that pre-push\'s draft step needs', () => {
-    assert.match(read(`${SKILLS}pre-push/SKILL.md`).split('\n## Running it here\n')[0] ?? '', /set it to draft before you push/, 'upstream still has the step');
+    assert.match((read(`${SKILLS}pre-push/SKILL.md`).split('\n## Running it here\n')[0] ?? '').replace(/\s+/g, ' '), /\*\*Draft:\*\* if the pull request is already open and ready, set it to draft\./, 'upstream still has the step');
     const tooling = read(`${SKILLS}github-tooling/SKILL.md`);
-    for (const call of ['pulls/<n>/ccr/convert_to_draft', 'pulls/<n>/ccr/ready_for_review']) assert.ok(tooling.includes(call), call);
-    assert.ok(filledIn('pre-push').includes('`github-tooling` gives the calls that set draft and ready'), 'the closing section points there');
+    for (const row of ['| `gh pr ready <n> --undo` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft` |', '| `gh pr ready <n>` | `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review` |']) assert.ok(tooling.split('\n').includes(row), row);
+    assert.ok(filledIn('pre-push').includes('**Draft and ready:** `github-tooling` gives the two calls'), 'the closing section points there');
   });
 
   test('the template asks for the Outcome the skill describes', () => {
