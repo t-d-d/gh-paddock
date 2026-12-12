@@ -75,6 +75,14 @@ describe('fitness: every pool runs one image, built for x64 and arm64 FROM GitHu
     }
   });
 
+  // A test tool served repos use needs strace to name what Landlock refused.
+  // The Dockerfile's comments already say strace, so the check reads the
+  // package list the install step takes.
+  test('installs strace with the other packages', () => {
+    const list = dockerfile.match(/pkgs="([^"]*)"/)?.[1] ?? '';
+    assert.ok(list.split(/[\s\\]+/).includes('strace'), list);
+  });
+
   // How the image runs a runner for each config the task is handed is the
   // entrypoint's to hold, and its own check comes with it.
   test('runs as the runner\'s own user, and starts from the runner\'s home', () => {

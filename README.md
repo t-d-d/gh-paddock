@@ -239,7 +239,7 @@ A pool is the boundary between runs, so give each set of credentials its own poo
     runs-on: ${{ github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork && vars.PADDOCK_TEST_RUNNER || 'ubuntu-24.04' }}
 ```
 
-Move only Linux jobs that need no Docker daemon, no KVM and no Android SDK. A runner task is a Fargate task, with no Docker daemon and no `/dev/kvm`. The image is GitHub's runner image plus the AWS CLI, jq, zip, Python 3 and the libraries Chromium needs. Put an arm job on an arm64 pool, and keep its fallback on arm.
+Move only Linux jobs that need no Docker daemon, no KVM and no Android SDK. A runner task is a Fargate task, with no Docker daemon and no `/dev/kvm`. The image is GitHub's runner image plus the AWS CLI, jq, zip, Python 3, strace and the libraries Chromium needs. Put an arm job on an arm64 pool, and keep its fallback on arm.
 
 #### The kill switch
 

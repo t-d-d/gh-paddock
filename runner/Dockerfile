@@ -2,7 +2,7 @@
 # the pool sets (docs/constraints/runner-image.md). It starts FROM GitHub's
 # official runner image, installs Ubuntu's published updates, and adds the
 # CLI tools common workflows call without a setup action: the AWS CLI, jq,
-# zip, Python 3, and the system libraries Chromium needs.
+# zip, Python 3, strace, and the system libraries Chromium needs.
 #
 # Built once for each architecture, each on a GitHub runner of that
 # architecture and never under emulation, by the deploy and by the gate,
@@ -34,7 +34,7 @@ USER root
 RUN set -eux; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get -y --with-new-pkgs --no-install-recommends -o Dpkg::Options::=--force-confold upgrade; \
-    pkgs="jq zip unzip curl ca-certificates python3 python3-pip python3-venv fonts-liberation \
+    pkgs="jq zip unzip curl ca-certificates python3 python3-pip python3-venv strace fonts-liberation \
       libnss3 libnspr4 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
       libgbm1 libpango-1.0-0 libcairo2 libx11-xcb1 libxshmfence1 libxss1 libgtk-3-0"; \
     for lib in libasound2 libatk1.0-0 libatk-bridge2.0-0 libcups2; do \
