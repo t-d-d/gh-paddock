@@ -179,6 +179,42 @@ stop() {
 }
 trap stop TERM INT
 
+# What the host's kernel lets a job do: on Fargate the host decides, not the
+# image, and no AWS API reports it. The probe prints the Landlock ABI, or
+# the errno that refused it, then whether a child may ask to be traced, as
+# strace needs. It has two seconds and never stops the task: a part it could
+# not measure reads unknown. The line holds the kernel release and the two
+# results alone, no host name, address or id.
+probe='import ctypes, errno, os
+libc = ctypes.CDLL(None, use_errno=True)
+def name(e):
+    return errno.errorcode.get(e, "unknown")
+# landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION) is
+# syscall 444 on both x86-64 and arm64.
+r = libc.syscall(ctypes.c_long(444), None, ctypes.c_long(0), ctypes.c_long(1))
+print("abi %d" % r if r > 0 else "none: " + name(ctypes.get_errno()), flush=True)
+pid = os.fork()
+if pid == 0:
+    # PTRACE_TRACEME is 0. The child reports the errno as its exit status.
+    ok = libc.ptrace(ctypes.c_long(0), ctypes.c_long(0), None, None) == 0
+    os._exit(0 if ok else ctypes.get_errno() or 255)
+_, status = os.waitpid(pid, 0)
+code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 255
+print("allowed" if code == 0 else "refused: " + name(code), flush=True)'
+# A stop that comes during the probe takes effect once it ends, within the
+# two seconds. -I and -S skip the site setup, so a cold container loads less
+# of the image before the probe can answer.
+probed=$(timeout -s KILL 2 python3 -I -S -c "$probe" 2>/dev/null) || true
+landlock=""
+ptrace=""
+{ read -r landlock && read -r ptrace; } <<<"$probed" || true
+[[ $landlock =~ ^(abi\ [0-9]+|none:\ E[A-Z0-9]+)$ ]] || landlock=unknown
+[[ $ptrace =~ ^(allowed|refused:\ E[A-Z0-9]+)$ ]] || ptrace=unknown
+release=$(uname -r 2>/dev/null) || release=""
+[[ $release =~ ^[A-Za-z0-9._+~-]+$ ]] || release=unknown
+echo "paddock: host kernel $release, landlock $landlock, ptrace $ptrace"
+unset probe probed landlock ptrace release
+
 while :; do
   wipe
   echo "paddock: starting runner $runner"

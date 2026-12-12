@@ -9,7 +9,7 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync, existsSync, symlinkSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -93,14 +93,48 @@ class ConfigURL {
   }
 }
 
-type Run = { code: number | null; log: string[]; seconds: number; ended: number; root: string };
+type Run = { code: number | null; log: string[]; out: string[]; seconds: number; ended: number; root: string };
 
-async function runEntrypoint(url: ConfigURL, replies: Reply[], opts: { wait?: number; exit?: number; term?: 'job' | 'wait'; hold?: number; idle?: number } = {}): Promise<Run> {
+// The probe's python3, which prints the Landlock result and then the
+// ptrace result, a line each. No test depends on the kernel it runs on, so
+// each puts a fake python3 and a fake uname first on PATH. 'real' leaves
+// the machine's python3 and uname in place; 'missing' takes python3 off PATH.
+type Probe = 'fake' | 'fails' | 'slow' | 'missing' | 'real';
+const fakeUname = '#!/bin/bash\n[ "${1:-}" = -r ] && echo 6.1.0-fake || echo Linux\n';
+const fakePython: Record<string, string> = {
+  fake: '#!/bin/bash\necho "abi 4"\necho "refused: EPERM"\n',
+  fails: '#!/bin/bash\nexit 1\n',
+  slow: '#!/bin/bash\nexec sleep 10\n',
+};
+
+/**
+ * A directory of links to the commands the entrypoint and the fake run.sh
+ * call, without python3. They come from the system's own directories, not
+ * the inherited PATH, which can put a wrapper first.
+ */
+function pathWithoutPython(dir: string): string {
+  mkdirSync(dir);
+  const dirs = ['/usr/bin', '/bin', '/usr/local/bin'];
+  for (const cmd of ['bash', 'cat', 'curl', 'env', 'find', 'grep', 'jq', 'mkdir', 'mktemp', 'rm', 'sed', 'sleep', 'sudo', 'timeout', 'touch', 'uname']) {
+    const found = dirs.map((d) => join(d, cmd)).find((f) => existsSync(f));
+    if (found) symlinkSync(found, join(dir, cmd));
+    else if (cmd !== 'sudo') throw new Error(`no ${cmd} in ${dirs.join(' or ')}`);
+  }
+  return dir;
+}
+
+async function runEntrypoint(url: ConfigURL, replies: Reply[], opts: { wait?: number; exit?: number; term?: 'job' | 'wait'; hold?: number; idle?: number; probe?: Probe } = {}): Promise<Run> {
   const root = mkdtempSync(join(tmpdir(), 'paddock-entrypoint-'));
   const home = join(root, 'home');
   mkdirSync(join(root, 'tmp'), { recursive: true });
   mkdirSync(home, { recursive: true });
   writeFileSync(join(home, 'run.sh'), fakeRun, { mode: 0o755 });
+  const probe = opts.probe ?? 'fake';
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  if (probe !== 'real') writeFileSync(join(bin, 'uname'), fakeUname, { mode: 0o755 });
+  if (fakePython[probe]) writeFileSync(join(bin, 'python3'), fakePython[probe], { mode: 0o755 });
+  const rest = probe === 'missing' ? pathWithoutPython(join(root, 'sys')) : process.env.PATH ?? '/usr/bin:/bin';
   const script = join(root, 'entrypoint.sh');
   writeFileSync(script, entrypoint, { mode: 0o755 });
   const log = join(root, 'log');
@@ -110,13 +144,14 @@ async function runEntrypoint(url: ConfigURL, replies: Reply[], opts: { wait?: nu
   url.requests = [];
   url.polled = [];
   const started = Date.now();
+  let out = '';
   const code = await new Promise<number | null>((done) => {
     const child = spawn('bash', [script], {
       cwd: home,
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'ignore'],
       // An explicit environment: no proxy reaches the local URL.
       env: {
-        PATH: process.env.PATH ?? '/usr/bin:/bin',
+        PATH: `${bin}:${rest}`,
         HOME: home,
         TMPDIR: join(root, 'tmp'),
         FAKE_LOG: log,
@@ -129,7 +164,8 @@ async function runEntrypoint(url: ConfigURL, replies: Reply[], opts: { wait?: nu
         PADDOCK_CONFIG: JSON.stringify({ runner: 'paddock-first', jitconfig: 'jit-first', url: url.url }),
       },
     });
-    child.on('exit', (c) => done(c));
+    child.stdout.on('data', (d: Buffer) => { out += d.toString(); });
+    child.on('close', (c) => done(c));
     // ECS stops a task with SIGTERM to its first process: send it once the
     // runner is running its job, or once the task is waiting for a config.
     if (opts.term) {
@@ -144,7 +180,7 @@ async function runEntrypoint(url: ConfigURL, replies: Reply[], opts: { wait?: nu
     }
   });
   const ended = Date.now();
-  const result = { code, log: readFileSync(log, 'utf-8').split('\n').filter(Boolean), seconds: (ended - started) / 1000, ended, root };
+  const result = { code, log: readFileSync(log, 'utf-8').split('\n').filter(Boolean), out: out.split('\n').filter(Boolean), seconds: (ended - started) / 1000, ended, root };
   rmSync(root, { recursive: true, force: true });
   return result;
 }
@@ -299,5 +335,53 @@ describe('fitness: a task exits only with no runner registered (remove-then-term
     assert.equal(r.code, 3);
     assert.deepEqual(runs(r), ['run jit-first']);
     assert.equal(url.requests.length, 0);
+  });
+});
+
+describe('the entrypoint logs its host\'s kernel, and whether it can use Landlock and ptrace', () => {
+  const url = new ConfigURL();
+  before(() => new Promise<void>((done) => url.server.listen(0, '127.0.0.1', done)));
+  after(() => new Promise<void>((done) => url.server.close(() => done())));
+
+  const kernel = (r: Run) => r.out.filter((l) => l.startsWith('paddock: host kernel'));
+  const firstStart = (r: Run) => r.out.findIndex((l) => l.startsWith('paddock: starting runner'));
+
+  test('prints the line once, before its first runner starts, with the kernel release and the probe\'s two results', async () => {
+    const r = await runEntrypoint(url, [{ status: 404 }], { wait: 0 });
+    assert.equal(r.code, 0);
+    assert.deepEqual(kernel(r), ['paddock: host kernel 6.1.0-fake, landlock abi 4, ptrace refused: EPERM']);
+    assert.ok(r.out.indexOf(kernel(r)[0]!) < firstStart(r), r.out.join('\n'));
+  });
+
+  test('prints it once for a task handed two configs', async () => {
+    const r = await runEntrypoint(url, [config('paddock-second'), { status: 404 }], { wait: 0 });
+    assert.deepEqual(runs(r), ['run jit-first', 'run jit-paddock-second']);
+    assert.equal(kernel(r).length, 1, r.out.join('\n'));
+  });
+
+  for (const probe of ['fails', 'missing'] as const) {
+    test(`reads unknown for both where python3 ${probe === 'fails' ? 'exits 1' : 'is missing'}, and still starts the runner`, async () => {
+      const r = await runEntrypoint(url, [{ status: 404 }], { wait: 0, probe });
+      assert.equal(r.code, 0);
+      assert.deepEqual(kernel(r), ['paddock: host kernel 6.1.0-fake, landlock unknown, ptrace unknown']);
+      assert.deepEqual(runs(r), ['run jit-first']);
+    });
+  }
+
+  test('reads unknown for both where the probe outlasts its two seconds, and starts the runner within a few seconds', async () => {
+    const r = await runEntrypoint(url, [{ status: 404 }], { wait: 0, probe: 'slow' });
+    assert.equal(r.code, 0);
+    assert.deepEqual(kernel(r), ['paddock: host kernel 6.1.0-fake, landlock unknown, ptrace unknown']);
+    assert.deepEqual(runs(r), ['run jit-first']);
+    assert.ok(r.seconds < 6, `the task took ${r.seconds}s`);
+  });
+
+  const hasPython = (process.env.PATH ?? '').split(':').some((d) => d && existsSync(join(d, 'python3')));
+  test('the image\'s own probe, run by this machine\'s python3, measures both and prints nothing else', { skip: !hasPython && 'no python3 on this machine' }, async () => {
+    // What the kernel answers is not checked, only that the probe got an
+    // answer and that the line holds the release and the two results alone.
+    const r = await runEntrypoint(url, [{ status: 404 }], { wait: 0, probe: 'real' });
+    assert.equal(kernel(r).length, 1, r.out.join('\n'));
+    assert.match(kernel(r)[0]!, /^paddock: host kernel \S+, landlock (abi \d+|none: E[A-Z0-9]+), ptrace (allowed|refused: E[A-Z0-9]+)$/);
   });
 });
