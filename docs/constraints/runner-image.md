@@ -30,6 +30,13 @@ latest release, so the image must keep up.
   a runner for each new one. A config it has run counts as none. It exits
   when no new config comes in the 30 seconds, or its URL is refused
   (runner-isolation.md).
+- Before its first runner, the entrypoint prints one line, once per task:
+  `paddock: host kernel <release>, landlock <abi N | none: ERRNO | unknown>, ptrace <allowed | refused: ERRNO | unknown>`.
+  On Fargate the host decides what the kernel allows, and no AWS API
+  reports it. The line holds the release and the two results and nothing
+  else: no host name, address or id. The probe has two seconds and cannot
+  stop the task: a part it could not measure reads `unknown`, and the
+  runner starts as before.
 - On SIGTERM a waiting entrypoint exits at once, and one whose runner has
   no job yet passes the signal on, so the runner leaves GitHub. One whose
   runner has a job never passes the signal on: the job runs until it ends
@@ -68,4 +75,4 @@ latest release, so the image must keep up.
   and a single-use runner would lose its job.
 
 Judgment: no offline check sees how far the image is behind GitHub's latest runner release. A Dependabot pull request left unmerged for three weeks is the warning.
-History: Settled with the owner in PRD #1, and written by #16. #53 had the entrypoint run a runner for each config the task is handed. #54 had it wait 30 seconds after each job and exit by itself. #19 had it hold SIGTERM back from a running job. #70 let a pool run arm64, and built the image for both architectures. #100 had the build install Ubuntu's updates.
+History: Settled with the owner in PRD #1, and written by #16. #53 had the entrypoint run a runner for each config the task is handed. #54 had it wait 30 seconds after each job and exit by itself. #19 had it hold SIGTERM back from a running job. #70 let a pool run arm64, and built the image for both architectures. #100 had the build install Ubuntu's updates. #178 had the entrypoint log the host's kernel, and whether a job can use Landlock and ptrace.
