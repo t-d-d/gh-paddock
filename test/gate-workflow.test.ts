@@ -184,7 +184,7 @@ describe('the gate', () => {
     const runs = steps.map((s) => s.run ?? '').join('\n');
     assert.match(runs, /docker buildx build --platform "\$PLATFORM" --provenance=false --file runner\/Dockerfile /);
     assert.match(runs, /--entrypoint \/home\/runner\/bin\/Runner\.Listener \S+ --version/);
-    for (const tool of ['aws --version', 'jq --version', 'zip -v', 'python3 --version']) assert.ok(runs.includes(tool), tool);
+    for (const tool of ['aws --version', 'jq --version', 'zip -v', 'python3 --version', 'strace -V']) assert.ok(runs.includes(tool), tool);
     // The image the job built is the architecture it was asked for.
     assert.match(runs, /test "\$\(uname -m\)" = "\$MACHINE"/);
     for (const step of steps.filter((s) => s.run)) {

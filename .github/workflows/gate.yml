@@ -145,7 +145,7 @@ jobs:
         run: |
           docker run --rm --entrypoint /home/runner/bin/Runner.Listener paddock-runner:gate --version
           docker run --rm --entrypoint bash --env MACHINE paddock-runner:gate -c \
-            'set -e; aws --version; jq --version; zip -v >/dev/null; python3 --version; test "$(id -un)" = runner; test "$(uname -m)" = "$MACHINE"'
+            'set -e; aws --version; jq --version; zip -v >/dev/null; python3 --version; strace -V; test "$(id -un)" = runner; test "$(uname -m)" = "$MACHINE"'
       # The entrypoint is written inline in the Dockerfile. With no config it
       # stops at once, which shows it landed whole and runs.
       - name: Start the entrypoint with no config
