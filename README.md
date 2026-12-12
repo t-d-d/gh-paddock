@@ -191,7 +191,7 @@ Before any real repo moves, prove the runners work on a repo nothing depends on.
          - run: npm run gate
    ```
 
-4. Run the workflow by hand from the scratch repo's Actions tab. A runner task starts on Fargate Spot within about a minute, runs the job and exits. Its log is in the log group `/paddock/runners`. Its first line, `paddock: host kernel <release>, landlock <abi N | none: ERRNO | unknown>, ptrace <allowed | refused: ERRNO | unknown>`, says which kernel the Fargate host runs, and whether a job there can use Landlock and ptrace, which strace needs.
+4. Run the workflow by hand from the scratch repo's Actions tab. A runner task starts on Fargate Spot within about a minute, runs the job and exits. Its log is in the log group `/paddock/runners`. Its first line, `paddock: host kernel <release>, landlock <abi N | none: ERRNO | unknown>, ptrace <allowed | refused: ERRNO | unknown>`, says which kernel the Fargate host runs, whether a job there can use Landlock, and whether a process may be traced by its parent, as `strace <command>` needs. It does not show whether `strace -p` may attach to a process it did not start.
 5. When the job is green, take the repo off the list. Write the list without it, or `{"repos": []}`. The listener deletes the pool's scale set once its last task has stopped, and logs `scale set deleted`, then deletes its runner group and logs `runner group deleted`. Do not delete the group by hand first: the listener finds a removed pool's scale set by its runner group, so a group deleted first leaves the scale set behind. Then delete the scratch repo.
 
 ### Serve a real repo

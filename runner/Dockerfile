@@ -201,11 +201,13 @@ if pid == 0:
 _, status = os.waitpid(pid, 0)
 code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 255
 print("allowed" if code == 0 else "refused: " + name(code), flush=True)'
-probed=$(mktemp)
-timeout -s KILL 2 python3 -c "$probe" >"$probed" 2>/dev/null || true
-landlock=$(sed -n 1p "$probed" 2>/dev/null) || landlock=""
-ptrace=$(sed -n 2p "$probed" 2>/dev/null) || ptrace=""
-rm -f "$probed"
+# A stop that comes during the probe takes effect once it ends, within the
+# two seconds. -I and -S skip the site setup, so a cold container loads less
+# of the image before the probe can answer.
+probed=$(timeout -s KILL 2 python3 -I -S -c "$probe" 2>/dev/null) || true
+landlock=""
+ptrace=""
+{ read -r landlock && read -r ptrace; } <<<"$probed" || true
 [[ $landlock =~ ^(abi\ [0-9]+|none:\ E[A-Z0-9]+)$ ]] || landlock=unknown
 [[ $ptrace =~ ^(allowed|refused:\ E[A-Z0-9]+)$ ]] || ptrace=unknown
 release=$(uname -r 2>/dev/null) || release=""

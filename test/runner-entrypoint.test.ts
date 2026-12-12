@@ -118,6 +118,7 @@ function pathWithoutPython(dir: string): string {
   for (const cmd of ['bash', 'cat', 'curl', 'env', 'find', 'grep', 'jq', 'mkdir', 'mktemp', 'rm', 'sed', 'sleep', 'sudo', 'timeout', 'touch', 'uname']) {
     const found = dirs.map((d) => join(d, cmd)).find((f) => existsSync(f));
     if (found) symlinkSync(found, join(dir, cmd));
+    else if (cmd !== 'sudo') throw new Error(`no ${cmd} in ${dirs.join(' or ')}`);
   }
   return dir;
 }
@@ -375,7 +376,8 @@ describe('the entrypoint logs its host\'s kernel, and whether it can use Landloc
     assert.ok(r.seconds < 6, `the task took ${r.seconds}s`);
   });
 
-  test('the image\'s own probe, run by this machine\'s python3, measures both and prints nothing else', async () => {
+  const hasPython = (process.env.PATH ?? '').split(':').some((d) => d && existsSync(join(d, 'python3')));
+  test('the image\'s own probe, run by this machine\'s python3, measures both and prints nothing else', { skip: !hasPython && 'no python3 on this machine' }, async () => {
     // What the kernel answers is not checked, only that the probe got an
     // answer and that the line holds the release and the two results alone.
     const r = await runEntrypoint(url, [{ status: 404 }], { wait: 0, probe: 'real' });

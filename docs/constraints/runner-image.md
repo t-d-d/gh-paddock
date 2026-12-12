@@ -36,7 +36,8 @@ latest release, so the image must keep up.
   reports it. The line holds the release and the two results and nothing
   else: no host name, address or id. The probe has two seconds and cannot
   stop the task: a part it could not measure reads `unknown`, and the
-  runner starts as before.
+  runner starts as before. A stop during the probe takes effect once the
+  probe ends.
 - On SIGTERM a waiting entrypoint exits at once, and one whose runner has
   no job yet passes the signal on, so the runner leaves GitHub. One whose
   runner has a job never passes the signal on: the job runs until it ends
