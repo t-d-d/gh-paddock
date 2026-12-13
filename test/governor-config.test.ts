@@ -154,7 +154,9 @@ describe('governor\'s newer features', () => {
 
   // The skills copied from another repo fall behind unless something updates
   // them. Each week governor starts a session that follows the
-  // `vendor-skills` skill's "Update a copy" for every copy, unattended.
+  // `vendor-skills` skill's "Update a copy" for every copy, unattended. It
+  // pushes through `pre-push`, as every push here does, and sends a change
+  // upstream only to a repo the owner's account holds.
   test('a weekly Skills sync periodic updates every copied skill', () => {
     const periodics = config().periodics as
       | { enabled?: boolean; sessions?: Record<string, { prompt?: unknown; when?: { days?: unknown } }> }
@@ -166,7 +168,11 @@ describe('governor\'s newer features', () => {
     const prompt = String(sync.prompt);
     assert.match(prompt, /Follow "Update a copy" in the `vendor-skills` skill for every copy/);
     assert.match(prompt, /https:\/\/github\.com\/t-d-d\/skills\/blob\/main\/skills\/vendor-skills\/SKILL\.md/);
-    assert.match(prompt, /Push and raise the pull request without asking/);
+    assert.match(prompt, /Push and raise the pull request without asking, by running the `pre-push` skill/);
+    assert.ok(
+      prompt.includes('Send a copy\'s change upstream only where its first credit is a `t-d-d` repo, and list any other change in the pull request, or in your reply if you raise none, for the owner.'),
+      'the prompt does not say which upstreams a run may send to',
+    );
     assert.match(prompt, /make `Signing off\.` the last line of your reply/);
   });
 
