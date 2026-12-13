@@ -153,8 +153,8 @@ describe('governor\'s newer features', () => {
   });
 
   // The skills copied from another repo fall behind unless something updates
-  // them. Each week governor starts a session that updates every copy and
-  // sends upstream anything the repo changed in one.
+  // them. Each week governor starts a session that follows the
+  // `vendor-skills` skill's "Update a copy" for every copy, unattended.
   test('a weekly Skills sync periodic updates every copied skill', () => {
     const periodics = config().periodics as
       | { enabled?: boolean; sessions?: Record<string, { prompt?: unknown; when?: { days?: unknown } }> }
