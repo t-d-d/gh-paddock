@@ -152,6 +152,24 @@ describe('governor\'s newer features', () => {
     assert.equal(config().ciMessages, undefined);
   });
 
+  // The skills copied from another repo fall behind unless something updates
+  // them. Each week governor starts a session that follows the
+  // `vendor-skills` skill's "Update a copy" for every copy, unattended.
+  test('a weekly Skills sync periodic updates every copied skill', () => {
+    const periodics = config().periodics as
+      | { enabled?: boolean; sessions?: Record<string, { prompt?: unknown; when?: { days?: unknown } }> }
+      | undefined;
+    assert.ok(periodics && periodics.enabled !== false, 'periodics are off');
+    const sync = periodics.sessions?.['Skills sync'];
+    assert.ok(sync, 'no Skills sync periodic');
+    assert.deepEqual(sync.when, { days: 7 });
+    const prompt = String(sync.prompt);
+    assert.match(prompt, /Follow "Update a copy" in the `vendor-skills` skill for every copy/);
+    assert.match(prompt, /https:\/\/github\.com\/t-d-d\/skills\/blob\/main\/skills\/vendor-skills\/SKILL\.md/);
+    assert.match(prompt, /Push and raise the pull request without asking/);
+    assert.match(prompt, /make `Signing off\.` the last line of your reply/);
+  });
+
   test('CLAUDE.md carries governor\'s session rules block, whole', () => {
     const text = readFileSync(resolve(REPO_ROOT, 'CLAUDE.md'), 'utf-8');
     const block = /<!-- governor:session-rules v\d+ -->\n([\s\S]*?)\n<!-- governor:session-rules-end -->/.exec(text);
