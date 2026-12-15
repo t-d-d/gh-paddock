@@ -21,7 +21,7 @@
 # the entrypoint below is written inline. The listener's task definition for
 # each task injects its first config as PADDOCK_CONFIG, and the entrypoint
 # runs a runner for it and for each later config the task is handed.
-FROM ghcr.io/actions/actions-runner:2.338.2
+FROM ghcr.io/actions/actions-runner:2.339.0
 
 USER root
 
