@@ -75,5 +75,5 @@ latest release, so the image must keep up.
 - Do not turn runner updates on to keep up: an update restarts the runner,
   and a single-use runner would lose its job.
 
-Judgment: no offline check sees how far the image is behind GitHub's latest runner release. A Dependabot pull request left unmerged for three weeks is the warning.
-History: Settled with the owner in PRD #1, and written by #16. #53 had the entrypoint run a runner for each config the task is handed. #54 had it wait 30 seconds after each job and exit by itself. #19 had it hold SIGTERM back from a running job. #70 let a pool run arm64, and built the image for both architectures. #100 had the build install Ubuntu's updates. #178 had the entrypoint log the host's kernel, and whether a job can use Landlock and ptrace. #180 added strace.
+Judgment: no offline check sees how far the image is behind GitHub's latest runner release. A bump ticket for the runner's base left open for three weeks is the warning.
+History: Settled with the owner in PRD #1, and written by #16. #53 had the entrypoint run a runner for each config the task is handed. #54 had it wait 30 seconds after each job and exit by itself. #19 had it hold SIGTERM back from a running job. #70 let a pool run arm64, and built the image for both architectures. #100 had the build install Ubuntu's updates. #178 had the entrypoint log the host's kernel, and whether a job can use Landlock and ptrace. #180 added strace. #197 moved the warning to a bump ticket, since Dependabot's pull requests now become tickets and close.
