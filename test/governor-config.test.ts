@@ -9,7 +9,6 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import yaml from 'js-yaml';
 import { REPO_ROOT } from './helpers/cfn.ts';
 import { loadWorkflow } from './helpers/workflow.ts';
 
@@ -17,6 +16,7 @@ const CONFIG = '.github/governor.json';
 
 type Config = {
   $schema?: string;
+  trust?: { auto?: string[] };
   workflows?: { ci?: string };
   prReview?: { prompt?: string; merge?: boolean; humanOnly?: Array<{ glob: string; reason: string }>; dependabot?: string[] };
   heartbeat?: { issue?: number };
@@ -68,21 +68,34 @@ describe('governor\'s config', () => {
 
   // Dependabot keeps each image's base current, and the runner's must stay
   // within 30 days of GitHub's latest release (docs/constraints/runner-image.md).
-  // A bump the review does not handle waits for a person.
-  test('the review handles a Dependabot bump of every image base Dependabot watches', () => {
-    const dependabot = yaml.load(readFileSync(resolve(REPO_ROOT, '.github/dependabot.yml'), 'utf-8')) as {
-      updates?: Array<{ 'package-ecosystem'?: string; directory?: string }>;
-    };
-    const dockerfiles = (dependabot.updates ?? [])
-      .filter((update) => update['package-ecosystem'] === 'docker')
-      .map((update) => `${String(update.directory).replace(/^\//, '')}/Dockerfile`);
-    assert.ok(dockerfiles.length > 0, 'Dependabot watches no image base');
-    // Governor reads a glob with a leading slash as the same path without it.
-    const handled = (config().prReview?.dependabot ?? []).map((glob) => glob.replace(/^\//, ''));
-    for (const dockerfile of dockerfiles) {
-      assert.ok(existsSync(resolve(REPO_ROOT, dockerfile)), `${dockerfile} is missing`);
-      assert.ok(handled.includes(dockerfile), `${dockerfile} is not in ${handled.join(', ')}`);
-    }
+  // Governor's review no longer merges a bump. A periodic's session turns each
+  // Dependabot pull request into a ticket and closes it, and a later session
+  // builds the ticket, so a bump goes through the same process as any change.
+  // Governor counts a bot's pull request only where trust.auto names the bot.
+  test('each Dependabot pull request starts a session that turns it into a ticket', () => {
+    assert.ok((config().trust?.auto ?? []).includes('dependabot[bot]'), `trust.auto is ${JSON.stringify(config().trust?.auto)}`);
+    const sessions = (config().periodics as { sessions?: Record<string, { prompt?: unknown; when?: { pullsOpened?: unknown } }> } | undefined)?.sessions ?? {};
+    const counting = Object.values(sessions).filter((periodic) => {
+      const opened = periodic.when?.pullsOpened as { count?: number; authors?: string[] } | undefined;
+      return opened?.count === 1 && (opened.authors ?? []).includes('dependabot[bot]');
+    });
+    assert.equal(counting.length, 1, 'no periodic counts each pull request dependabot[bot] opens');
+    const prompt = String(counting[0]!.prompt);
+    assert.match(prompt, /unattended/);
+    assert.match(prompt, /raise a ticket/i);
+    assert.match(prompt, /close it/);
+    assert.match(prompt, /copy no text from the pull request/);
+    // A run sees every open bump, so a batch the hour's gap split, or one
+    // opened before the periodic existed, still becomes a ticket.
+    assert.match(prompt, /Take every open pull request by `dependabot\[bot\]`/);
+    // The pins the test below holds equal move together, or the bump fails the gate.
+    assert.match(prompt, /A bump of a gh-governor pin moves every pin `test\/governor-config\.test\.ts` holds equal/);
+  });
+
+  // Where the review still held Dependabot's manifests, it would merge a bump
+  // the periodic's session is also raising a ticket for.
+  test('the review merges no Dependabot bump by itself', () => {
+    assert.equal(config().prReview?.dependabot, undefined);
   });
 });
 
