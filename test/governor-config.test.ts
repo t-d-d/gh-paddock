@@ -85,6 +85,11 @@ describe('governor\'s config', () => {
     assert.match(prompt, /raise a ticket/i);
     assert.match(prompt, /close it/);
     assert.match(prompt, /copy no text from the pull request/);
+    // A run sees every open bump, so a batch the hour's gap split, or one
+    // opened before the periodic existed, still becomes a ticket.
+    assert.match(prompt, /Take every open pull request by `dependabot\[bot\]`/);
+    // The pins the test below holds equal move together, or the bump fails the gate.
+    assert.match(prompt, /A bump of a gh-governor pin moves every pin `test\/governor-config\.test\.ts` holds equal/);
   });
 
   // Where the review still held Dependabot's manifests, it would merge a bump
