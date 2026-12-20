@@ -166,18 +166,20 @@ describe('governor\'s newer features', () => {
   });
 
   // The skills copied from another repo fall behind unless something updates
-  // them. Each week governor starts a session that follows the
+  // them. Each Thursday at 06:00 UTC governor starts a session that follows the
   // `vendor-skills` skill's "Update a copy" for every copy, unattended. It
   // pushes through `pre-push`, as every push here does, and sends a change
-  // upstream only where a copy's first credit is a `t-d-d` repo.
+  // upstream only where a copy's first credit is a `t-d-d` repo. The served
+  // repos sync on different weekdays, the skills repo first on Monday, so a
+  // change made there reaches the others within the same week.
   test('a weekly Skills sync periodic updates every copied skill', () => {
     const periodics = config().periodics as
-      | { enabled?: boolean; sessions?: Record<string, { prompt?: unknown; when?: { days?: unknown } }> }
+      | { enabled?: boolean; sessions?: Record<string, { prompt?: unknown; when?: Record<string, unknown> }> }
       | undefined;
     assert.ok(periodics && periodics.enabled !== false, 'periodics are off');
     const sync = periodics.sessions?.['Skills sync'];
     assert.ok(sync, 'no Skills sync periodic');
-    assert.deepEqual(sync.when, { days: 7 });
+    assert.deepEqual(sync.when, { weekDay: 4, dayHour: 6 });
     const prompt = String(sync.prompt);
     assert.match(prompt, /Follow "Update a copy" in the `vendor-skills` skill for every copy/);
     assert.match(prompt, /https:\/\/github\.com\/t-d-d\/skills\/blob\/main\/skills\/vendor-skills\/SKILL\.md/);
