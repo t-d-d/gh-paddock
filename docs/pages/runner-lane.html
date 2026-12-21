@@ -279,7 +279,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
   var STATES = {
     starting: 'starting', busy: 'running a job', waiting: 'waiting up to 30 s, no runner registered',
     handover: 'config from its URL, runner starting', exited: 'exited by itself',
-    stopped: 'stopped', failed: 'never registered', reclaim: 'Spot reclaim'
+    stopped: 'stopped', failed: 'runner has not taken its job', reclaim: 'Spot reclaim'
   };
 
   var SCENES = [
@@ -348,13 +348,16 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
         test: [t('a', 'busy', 'unit'), t('e', 'busy', 'lint'), t('f', 'busy', 'build')], dev: [t('d', 'busy', 'deploy dev')] }
     ] },
     { name: 'A failed start', steps: [
-      { caption: 'A job queues, and the listener starts a task for it.',
+      { caption: 'A job queues, and the listener starts a task for it with a just-in-time config. Making the config adds a runner record in GitHub.',
         queue: ['unit'], listener: 'polling', note: '1 job: start 1',
         test: [t('a', 'starting')] },
-      { caption: 'The task never registers its runner.',
-        queue: ['unit'], listener: 'polling', note: 'no runner from task a',
+      { caption: 'Three minutes after the listener handed over the config, task a\'s runner has still not taken its job. Only now does the listener treat the start as failed.',
+        queue: ['unit'], listener: 'polling', note: '3 min, no job taken',
         test: [t('a', 'failed')] },
-      { caption: 'The listener stops it and starts a replacement. The job waits in GitHub meanwhile.',
+      { caption: 'The listener first removes the runner record that config made. If GitHub will not remove it, the runner may have just taken its job, so the listener leaves the task alone.',
+        queue: ['unit'], listener: 'polling', note: 'remove task a\'s runner',
+        test: [t('a', 'failed')] },
+      { caption: 'GitHub has removed the record, so no job can reach task a. The listener stops the task and starts a replacement. The job waits in GitHub meanwhile.',
         queue: ['unit'], listener: 'polling', note: 'replace task a',
         test: [t('a', 'stopped'), t('g', 'starting')] },
       { caption: 'The replacement registers and takes the job.',

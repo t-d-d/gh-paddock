@@ -127,6 +127,25 @@ describe('the runner lane page', () => {
     assert.doesNotMatch(html, /listener (?:then )?stops (?:a |the )?(?:waiting|idle) task/i);
   });
 
+  // The scenes are data in the page's script, so the test reads them as the
+  // page does and holds the order of the steps, not only their words.
+  test('a failed start waits three minutes from the config, then loses its runner record before the listener stops its task', () => {
+    const data = html.match(/var t = function[\s\S]*?var SCENES = \[[\s\S]*?\n {2}\];/)?.[0];
+    assert.ok(data, 'the page holds its scenes');
+    type Step = { caption: string; test?: { id: string; state: string }[] };
+    const scenes = new Function(`${data} return SCENES;`)() as { name: string; steps: Step[] }[];
+    const steps = scenes.find((s) => s.name === 'A failed start')?.steps ?? [];
+    const has = (state: string) => (s: Step) => !!s.test?.some((task) => task.id === 'a' && task.state === state);
+
+    const failed = steps.findIndex(has('failed'));
+    const removed = steps.findIndex((s) => /listener (?:first )?removes the runner record/i.test(s.caption));
+    const stopped = steps.findIndex(has('stopped'));
+    assert.match(steps[failed]?.caption ?? '', /three minutes after .*config/i);
+    assert.ok(removed >= failed, 'a step removes the runner record once the start has failed');
+    assert.ok(removed < stopped, 'the record goes in a step before the task stops');
+    assert.ok(has('failed')(steps[removed]!), 'the task still runs while its record is removed');
+  });
+
   // A Spot reclaim stops a task under a running job, so the page claims only
   // what the rule holds: a task exits by itself only with no runner.
   test('never claims no task ends with a runner registered, which a Spot reclaim does', () => {
