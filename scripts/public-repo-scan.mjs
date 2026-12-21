@@ -80,6 +80,25 @@ const DOC_RULES = RULES.map((rule) => (rule.inDoc ? { ...rule, pattern: rule.inD
 /** @typedef {{ path: string, line: number, kind: string, text: string }} Finding */
 
 /**
+ * The rules for a path. A doc's path may not name the service, though its
+ * text may. The repo rule is left out: a slash in a path parts folders, not
+ * an owner from a repo, and the name rule refuses all that it would.
+ */
+const PATH_RULES = RULES.filter(({ kind }) => kind !== 'repo');
+
+/**
+ * What the rules refuse in one line of text, or in a path.
+ *
+ * @param {typeof RULES} rules
+ * @param {string} content
+ */
+const refusedIn = (rules, content) =>
+  rules.flatMap(({ kind, pattern, allow }) =>
+    [...content.matchAll(pattern)]
+      .filter((match) => !allow?.(match, content))
+      .map((match) => ({ kind, text: match[0] })));
+
+/**
  * The findings in one file's text, and in its path (reported at line 0).
  *
  * @param {string} path
@@ -87,19 +106,12 @@ const DOC_RULES = RULES.map((rule) => (rule.inDoc ? { ...rule, pattern: rule.inD
  * @returns {Finding[]}
  */
 export const scanText = (path, text) => {
-  /** @type {Finding[]} */
-  const findings = [];
-  if (SERVED.test(path)) findings.push({ path, line: 0, kind: 'name', text: path });
   const rules = isDoc(path) ? DOC_RULES : RULES;
-  text.split('\n').forEach((content, index) => {
-    for (const { kind, pattern, allow } of rules) {
-      for (const match of content.matchAll(pattern)) {
-        if (allow?.(match, content)) continue;
-        findings.push({ path, line: index + 1, kind, text: match[0] });
-      }
-    }
-  });
-  return findings;
+  return [
+    ...refusedIn(PATH_RULES, path).map((found) => ({ path, line: 0, ...found })),
+    ...text.split('\n').flatMap((content, index) =>
+      refusedIn(rules, content).map((found) => ({ path, line: index + 1, ...found }))),
+  ];
 };
 
 /** @param {string} cwd @param {string[]} args */
