@@ -15,6 +15,7 @@
     "humanOnly": [
       {"glob": "CLAUDE.md", "reason": "the instructions every session follows, at the root or in any folder"},
       {"glob": ".claude/**", "reason": "the skills, hooks and settings every session runs"},
+      {"glob": ".github/hooks/**", "reason": "the prompts of the sessions an alarm starts, which run with nobody watching"},
       {"glob": ".github/workflows/**", "reason": "the workflows: the gate, which this review waits on, and the deploy, which runs with an administrator role in the CI account"},
       {"glob": ".github/actions/**", "reason": "the image action the deploy calls"},
       {"glob": ".github/dependabot.yml", "reason": "which updates Dependabot raises, and the week it holds each release back"},
