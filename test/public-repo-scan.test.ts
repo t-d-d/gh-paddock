@@ -91,4 +91,23 @@ describe('the public-repo scan', () => {
   test('reads a file\'s path as well as its text', () => {
     assert.deepEqual(kinds(`test/${served}.test.ts`, ''), ['name']);
   });
+
+  test('refuses each kind of id in a path, at line 0', () => {
+    assert.deepEqual(scanText(`infra/${account}-bootstrap.json`, '{}'), [
+      { path: `infra/${account}-bootstrap.json`, line: 0, kind: 'account', text: account },
+    ]);
+    assert.deepEqual(kinds(`docs/installation-${installation}.md`, ''), ['installation']);
+    assert.deepEqual(kinds(`docs/${sessionId}.md`, ''), ['claude-id']);
+    assert.deepEqual(kinds(`docs/issues/${issue}.md`, ''), ['issue-number']);
+  });
+
+  test('refuses the served name in a doc\'s path, where its text may name the service', () => {
+    assert.deepEqual(kinds(`docs/${served}.md`, `built for ${served}`), ['name']);
+  });
+
+  test('passes a path that holds none of the refused values', () => {
+    assert.deepEqual(kinds('infra/bootstrap.json', '{}'), []);
+    assert.deepEqual(kinds('test/fixtures/123456789012.json', '{}'), []);
+    assert.deepEqual(kinds('docs/issues/12.md', ''), []);
+  });
 });
