@@ -161,4 +161,16 @@ describe('the README', () => {
   test('links the runner lane page', () => {
     assert.ok(read('README.md').includes(PAGE_URL));
   });
+
+  test('says a finished task waits with no runner registered, then takes a config or exits by itself', () => {
+    const text = read('README.md').toLowerCase();
+    for (const phrase of ['no runner registered', 'exits by itself', 'own url'])
+      assert.ok(text.includes(phrase), `the README mentions ${phrase}`);
+  });
+
+  test('never has the listener remove an idle runner or stop a waiting task', () => {
+    const text = read('README.md');
+    assert.doesNotMatch(text, /idle runner|starts another runner and waits/i);
+    assert.doesNotMatch(text, /listener (?:then )?stops (?:a |the )?(?:waiting|idle) task/i);
+  });
 });
