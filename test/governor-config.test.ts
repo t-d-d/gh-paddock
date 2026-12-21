@@ -43,6 +43,13 @@ describe('governor\'s config', () => {
     assert.ok(globs.includes(CONFIG), globs.join(', '));
   });
 
+  // An alarm starts a session from a prompt in .github/hooks, and nobody
+  // watches it. A change to that prompt can drop "change nothing in it".
+  test('a change to an alarm session\'s prompt waits for a person', () => {
+    const globs = (config().prReview?.humanOnly ?? []).map((entry) => entry.glob);
+    assert.ok(globs.includes('.github/hooks/**'), globs.join(', '));
+  });
+
   // Governor's review concludes success, failure or neutral, and merges a
   // success. The prompt says which fits: only two kinds of change merge with
   // nobody looking, one that simplifies the code and changes no behaviour,
