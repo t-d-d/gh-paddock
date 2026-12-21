@@ -588,6 +588,20 @@ func (s *Scaler) deleteConfig(ctx context.Context, name string) error {
 	return err
 }
 
+// removeUnusedRecord removes from GitHub the record of a runner that got no
+// task. One GitHub will not remove is logged and left: it never connects.
+func (s *Scaler) removeUnusedRecord(ctx context.Context, runner string) {
+	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	ref, err := s.JIT.GetRunnerByName(bg, runner)
+	if err == nil && ref != nil {
+		err = s.JIT.RemoveRunner(bg, int64(ref.ID))
+	}
+	if err != nil {
+		s.Log.Warn("could not remove the record of a runner with no task", "runner", runner, "error", err.Error())
+	}
+}
+
 func tagOf(t ecstypes.Task, key string) string {
 	for _, tag := range t.Tags {
 		if aws.ToString(tag.Key) == key {
@@ -602,6 +616,14 @@ func (s *Scaler) start(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
+	// GitHub made a record of the runner with its config. Only a started
+	// task's record is found again, so one with no task goes now.
+	started := false
+	defer func() {
+		if !started {
+			s.removeUnusedRecord(ctx, runner)
+		}
+	}()
 	// Signed once, now, and never again: the task reads its later configs
 	// with it until the warm limit.
 	signed, err := s.Presigner.PresignGetObject(ctx, &s3.GetObjectInput{
@@ -625,7 +647,6 @@ func (s *Scaler) start(ctx context.Context) (err error) {
 	}); err != nil {
 		return fmt.Errorf("write a runner's config: %w", err)
 	}
-	started := false
 	defer func() {
 		if !started {
 			if derr := s.deleteConfig(ctx, param); derr != nil {
