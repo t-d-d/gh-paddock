@@ -9,10 +9,14 @@
  *                    an unbroken run of 32 or more hex characters, which
  *                    is a hash or a commit id. Every ARN carries one;
  *   - installation:  a GitHub App installation id (seven or more digits
- *                    beside the word installation);
+ *                    within forty characters of the word installation, on
+ *                    either side, so a key such as installation_id counts.
+ *                    Before the word, digits inside a hash and AWS's
+ *                    example account pass);
  *   - claude-id:     a claude.ai environment or session id (`env_`,
  *                    `session_` or `cse_` and twenty or more letters and
- *                    digits; a fake in a test is shorter);
+ *                    digits, whatever comes before; a fake in a test is
+ *                    shorter);
  *   - issue-number:  an issue or pull request reference of four or more
  *                    digits, which would point at another repo's numbers;
  *   - name:          a served private repo's name, in any case. A doc (the
@@ -67,9 +71,14 @@ const RULES = [
     pattern: /(?<![0-9])[0-9]{12}(?![0-9])/g,
     allow: (match, line) => match[0] === '123456789012' || inHash(match, line),
   },
-  { kind: 'installation', pattern: /installations?\b[^\n]{0,40}?(?<![0-9])[0-9]{7,}(?![0-9])/gi },
-  { kind: 'claude-id', pattern: /\b(?:env|session|cse)_[A-Za-z0-9]{20,}/g },
-  { kind: 'issue-number', pattern: /#[0-9]{4,}(?![0-9A-Za-z])|\/(?:issues|pull)\/[0-9]{4,}(?![0-9])/g },
+  {
+    kind: 'installation',
+    // The example account is left out in the pattern, not in an `allow`: an
+    // allowed match would swallow a real id that follows the word.
+    pattern: /installations?[^\n]{0,40}?(?<![0-9])[0-9]{7,}(?![0-9])|(?<![0-9a-f])(?!123456789012(?![0-9]))[0-9]{7,}(?![0-9a-f])[^\n]{0,40}?installation/gi,
+  },
+  { kind: 'claude-id', pattern: /(?:env|session|cse)_[A-Za-z0-9]{20,}/g },
+  { kind: 'issue-number', pattern: /#[0-9]{4,}(?![0-9A-Za-z])|\b(?:issues|pull)\/[0-9]{4,}(?![0-9])/g },
   { kind: 'name', pattern: new RegExp(SERVED.source, 'gi'), inDoc: NOT_BARE },
   { kind: 'repo', pattern: new RegExp(`[A-Za-z0-9_.-]+/${SERVED.source}(?![A-Za-z0-9_-])`, 'gi') },
 ];

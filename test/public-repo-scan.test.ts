@@ -66,17 +66,39 @@ describe('the public-repo scan', () => {
     assert.deepEqual(kinds('docs/x.md', 'installation 42'), []);
   });
 
+  test('refuses an installation id under a key name, in any case', () => {
+    assert.deepEqual(kinds('infra/x.yml', `installation_id: ${installation}`), ['installation']);
+    assert.deepEqual(kinds('infra/x.json', `"installationId": ${installation}`), ['installation']);
+    assert.deepEqual(kinds('scripts/x.sh', `INSTALLATION_ID=${installation}`), ['installation']);
+    assert.deepEqual(kinds('infra/x.yml', 'installation_id: 42'), []);
+  });
+
+  test('refuses an installation id before the word, but not a hash or AWS\'s example account there', () => {
+    assert.deepEqual(kinds('docs/x.md', `${installation} installation`), ['installation']);
+    assert.deepEqual(kinds('docs/x.md', `${installation} is the App's installation`), ['installation']);
+    assert.deepEqual(kinds('docs/x.md', '42 installation'), []);
+    const commit = `${'f1e2d3c4b5a6fe01'}${'ab'}${installation}${'a6b5c4d3e2f1ab'}`;
+    assert.equal(commit.length, 40);
+    assert.deepEqual(kinds('.github/workflows/x.yml', `uses: o/a@${commit} # installation token`), []);
+    assert.deepEqual(kinds('docs/x.md', '123456789012 holds the installation'), []);
+    assert.deepEqual(kinds('docs/x.md', `123456789012 installation ${installation}`), ['installation']);
+  });
+
   test('refuses a claude.ai environment or session id, but not a short fake', () => {
     assert.deepEqual(kinds('README.md', sessionId), ['claude-id']);
     assert.deepEqual(kinds('README.md', sessionId.replace('session_', 'env_')), ['claude-id']);
     assert.deepEqual(kinds('README.md', sessionId.replace('session_', 'cse_')), ['claude-id']);
+    assert.deepEqual(kinds('README.md', `notes_${sessionId}`), ['claude-id']);
     assert.deepEqual(kinds('test/x.ts', 'session_01OWNER'), []);
+    assert.deepEqual(kinds('test/x.ts', 'notes_session_01OWNER'), []);
   });
 
   test('refuses an issue reference of four or more digits, and passes a hex colour', () => {
     assert.deepEqual(kinds('docs/x.md', `see #${issue}`), ['issue-number']);
     assert.deepEqual(kinds('docs/x.md', `see https://github.com/o/r/pull/${pull}`), ['issue-number']);
+    assert.deepEqual(kinds('docs/x.md', `issues/${issue}.md and pull/${pull}.md`), ['issue-number', 'issue-number']);
     assert.deepEqual(kinds('docs/x.md', 'see #12'), []);
+    assert.deepEqual(kinds('docs/x.md', 'issues/12.md'), []);
     assert.deepEqual(kinds('docs/x.md', 'color: #1f2937ff'), []);
   });
 
@@ -99,6 +121,15 @@ describe('the public-repo scan', () => {
     assert.deepEqual(kinds(`docs/installation-${installation}.md`, ''), ['installation']);
     assert.deepEqual(kinds(`docs/${sessionId}.md`, ''), ['claude-id']);
     assert.deepEqual(kinds(`docs/issues/${issue}.md`, ''), ['issue-number']);
+  });
+
+  test('refuses an id joined to a word by an underscore in a path, and an issue number at the root', () => {
+    assert.deepEqual(kinds(`docs/installation_${installation}.json`, ''), ['installation']);
+    assert.deepEqual(kinds(`docs/installation_id_${installation}.json`, ''), ['installation']);
+    assert.deepEqual(kinds(`docs/${installation}_installation.json`, ''), ['installation']);
+    assert.deepEqual(kinds(`docs/notes_${sessionId}.md`, ''), ['claude-id']);
+    assert.deepEqual(kinds(`issues/${issue}.md`, ''), ['issue-number']);
+    assert.deepEqual(kinds(`pull/${pull}.md`, ''), ['issue-number']);
   });
 
   test('refuses the served name in a doc\'s path, where its text may name the service', () => {
