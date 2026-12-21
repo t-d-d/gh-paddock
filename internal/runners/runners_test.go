@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -643,6 +644,61 @@ func TestARefusedStartIsLoggedAndRetriedAndKeepsTheSession(t *testing.T) {
 	}
 	if len(f.tasks) != 3 {
 		t.Fatalf("the next scale started %d of the 3 tasks refused", len(f.tasks))
+	}
+}
+
+// Making a runner's config makes its record in GitHub. With no task to run
+// it, nothing else would remove that record, so a pool at its quota would
+// leave one more behind on every scale.
+func TestAStartWithNoTaskRemovesItsRunnerRecord(t *testing.T) {
+	for name, tc := range map[string]struct {
+		failReason string
+		runErr     error
+	}{
+		"ECS refuses the task":   {failReason: "Capacity is unavailable at this time"},
+		"the RunTask call fails": {runErr: errors.New("AccessDeniedException")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeAWS()
+			f.failReason, f.runErr = tc.failReason, tc.runErr
+			s, jit := newScaler(f, spotTest)
+			if err := s.Scale(context.Background(), assigned(1)); (err != nil) != (tc.runErr != nil) {
+				t.Fatalf("the scale returned %v", err)
+			}
+			if len(jit.calls) != 1 || !slices.Equal(jit.removed, jit.calls) {
+				t.Fatalf("made runners %v, removed %v", jit.calls, jit.removed)
+			}
+		})
+	}
+
+	t.Run("a started task keeps its runner's record", func(t *testing.T) {
+		s, jit := newScaler(newFakeAWS(), spotTest)
+		if err := s.Scale(context.Background(), assigned(1)); err != nil {
+			t.Fatal(err)
+		}
+		if jit.removeTries != 0 {
+			t.Fatal("removed the record of a runner whose task started")
+		}
+	})
+}
+
+func TestARunnerRecordGitHubWillNotRemoveIsLoggedAndTheScaleGoesOn(t *testing.T) {
+	f := newFakeAWS()
+	f.failReason = "Capacity is unavailable at this time"
+	s, jit := newScaler(f, spotTest)
+	jit.refuseRemove = true
+	l := withLogs(s)
+	if err := s.Scale(context.Background(), assigned(1)); err != nil {
+		t.Fatalf("a record GitHub kept ended the session: %v", err)
+	}
+	if jit.removeTries != 1 {
+		t.Fatalf("tried to remove the record %d times", jit.removeTries)
+	}
+	if got := l.lines("could not remove the record of a runner with no task"); len(got) != 1 || got[0]["runner"] != jit.calls[0] {
+		t.Fatalf("the kept record was not logged with its runner: %v", got)
+	}
+	if got := l.lines(logStartRefused); len(got) != 1 {
+		t.Fatalf("the refusal was not logged: %v", got)
 	}
 }
 
