@@ -11,8 +11,8 @@
  *   - installation:  a GitHub App installation id (seven or more digits
  *                    within forty characters of the word installation, on
  *                    either side, so a key such as installation_id counts.
- *                    Before the word, digits inside a hash and AWS's
- *                    example account pass);
+ *                    Digits inside a hash and AWS's example account pass,
+ *                    except after the bare word);
  *   - claude-id:     a claude.ai environment or session id (`env_`,
  *                    `session_` or `cse_` and twenty or more letters and
  *                    digits, whatever comes before; a fake in a test is
@@ -64,6 +64,20 @@ const inHash = (match, line) => {
   return end - start >= HASH_LENGTH;
 };
 
+/**
+ * Seven or more digits, with any hex characters joined on in front, unless
+ * they sit in a hash or are AWS's example account. Both exemptions are in the
+ * pattern, not in an `allow`: an allowed match would swallow a real id beside it.
+ */
+const LONE_ID = `(?<![0-9a-f])(?![0-9a-f]{${HASH_LENGTH}})[0-9a-f]*?(?<![0-9])(?!123456789012(?![0-9]))[0-9]{7,}(?![0-9])`;
+
+/** An installation id after the bare word, after a longer key that holds the word, or before the word. */
+const INSTALLATION = new RegExp([
+  String.raw`installations?\b[^\n]{0,40}?(?<![0-9])[0-9]{7,}(?![0-9])`,
+  String.raw`installation[^\n]{0,40}?${LONE_ID}`,
+  String.raw`${LONE_ID}[^\n]{0,40}?installation`,
+].join('|'), 'gi');
+
 /** @type {Array<{ kind: string, pattern: RegExp, allow?: (match: RegExpMatchArray, line: string) => boolean, inDoc?: RegExp }>} */
 const RULES = [
   {
@@ -71,14 +85,9 @@ const RULES = [
     pattern: /(?<![0-9])[0-9]{12}(?![0-9])/g,
     allow: (match, line) => match[0] === '123456789012' || inHash(match, line),
   },
-  {
-    kind: 'installation',
-    // The example account is left out in the pattern, not in an `allow`: an
-    // allowed match would swallow a real id that follows the word.
-    pattern: /installations?[^\n]{0,40}?(?<![0-9])[0-9]{7,}(?![0-9])|(?<![0-9a-f])(?!123456789012(?![0-9]))[0-9]{7,}(?![0-9a-f])[^\n]{0,40}?installation/gi,
-  },
+  { kind: 'installation', pattern: INSTALLATION },
   { kind: 'claude-id', pattern: /(?:env|session|cse)_[A-Za-z0-9]{20,}/g },
-  { kind: 'issue-number', pattern: /#[0-9]{4,}(?![0-9A-Za-z])|\b(?:issues|pull)\/[0-9]{4,}(?![0-9])/g },
+  { kind: 'issue-number', pattern: /#[0-9]{4,}(?![0-9A-Za-z])|(?<![\w-])(?:issues|pull)\/[0-9]{4,}(?![0-9])/g },
   { kind: 'name', pattern: new RegExp(SERVED.source, 'gi'), inDoc: NOT_BARE },
   { kind: 'repo', pattern: new RegExp(`[A-Za-z0-9_.-]+/${SERVED.source}(?![A-Za-z0-9_-])`, 'gi') },
 ];

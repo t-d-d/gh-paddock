@@ -73,6 +73,25 @@ describe('the public-repo scan', () => {
     assert.deepEqual(kinds('infra/x.yml', 'installation_id: 42'), []);
   });
 
+  test('refuses an installation id with a hex letter beside it', () => {
+    assert.deepEqual(kinds('docs/x.md', `id${installation}_installation`), ['installation']);
+    assert.deepEqual(kinds('docs/x.md', `${installation}app-installation`), ['installation']);
+    assert.deepEqual(kinds('docs/x.md', `installation_id${installation}`), ['installation']);
+  });
+
+  test('passes a hash or AWS\'s example account after a key that starts with installation', () => {
+    const commit = `${'f1e2d3c4b5a6fe01'}${'ab'}${installation}${'a6b5c4d3e2f1ab'}`;
+    assert.equal(commit.length, 40);
+    assert.deepEqual(kinds('.github/workflows/x.yml', `installation_token: o/a@${commit}`), []);
+    assert.deepEqual(kinds('infra/x.yml', 'installation_role: arn:aws:iam::123456789012:role/x'), []);
+    assert.deepEqual(kinds('infra/x.yml', `installation_x: 123456789012 ${installation}`), ['installation']);
+  });
+
+  test('still refuses any long number after the bare word, a hash\'s digits included', () => {
+    const commit = `${'f1e2d3c4b5a6fe01'}${'ab'}${installation}${'a6b5c4d3e2f1ab'}`;
+    assert.deepEqual(kinds('docs/x.md', `installation token o/a@${commit}`), ['installation']);
+  });
+
   test('refuses an installation id before the word, but not a hash or AWS\'s example account there', () => {
     assert.deepEqual(kinds('docs/x.md', `${installation} installation`), ['installation']);
     assert.deepEqual(kinds('docs/x.md', `${installation} is the App's installation`), ['installation']);
@@ -99,6 +118,7 @@ describe('the public-repo scan', () => {
     assert.deepEqual(kinds('docs/x.md', `issues/${issue}.md and pull/${pull}.md`), ['issue-number', 'issue-number']);
     assert.deepEqual(kinds('docs/x.md', 'see #12'), []);
     assert.deepEqual(kinds('docs/x.md', 'issues/12.md'), []);
+    assert.deepEqual(kinds('docs/x.md', 'known-issues/2026-12.md'), []);
     assert.deepEqual(kinds('docs/x.md', 'color: #1f2937ff'), []);
   });
 
