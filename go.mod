@@ -9,7 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.77.2
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.108.1
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.1
-	github.com/aws/aws-sdk-go-v2/service/ssm v1.86.1
+	github.com/aws/aws-sdk-go-v2/service/ssm v1.86.3
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 )
