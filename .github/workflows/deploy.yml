@@ -566,7 +566,7 @@ jobs:
       - name: Apply the alarm hook's stack
         id: alarm-hook
         if: ${{ !inputs.probe_only }}
-        uses: t-d-d/gh-governor/.github/actions/alarm-hook@e87f55cd75df9191c6953e5346c7b66fa2830470 # v1.2.0
+        uses: t-d-d/gh-governor/.github/actions/alarm-hook@3eeb062632960e23b9598b03b804786d4b346151 # v1.2.1
         with:
           topic-arn: ${{ steps.topic.outputs.arn }}
           hook-url-parameter: /paddock/governor/hook-url
